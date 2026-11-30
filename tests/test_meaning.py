@@ -57,6 +57,7 @@ class MeaningTests(unittest.TestCase):
             ('Состоялся прием.', 'Состоялся приём.'),
             ('Россия атаковала Украину.', 'россия атаковала украину.'),
             ('Рф сообщила о решении.', 'Россия сообщила о решении.'),
+            ('В Россия прошли выборы.', 'В России прошли выборы.'),
             ('Россия заявила: «Идут переговоры».', 'РФ сообщила: "Идут переговоры".'),
             ('Произашел сбой в городе.', 'Произошёл сбой в городе.'),
             ('Встреча назначена на 30.11.2026.', 'Встреча назначена на 30 ноября 2026.'),
@@ -94,6 +95,13 @@ class MeaningTests(unittest.TestCase):
         result = substantive_revision(before, after)
         self.assertIn('3', ''.join(p['text'] for p in result['after'] if p['changed']))
         self.assertLessEqual(sum(len(p['text']) for p in result['after']), 600)
+
+    def test_late_reversed_roles_show_the_actual_changed_participants(self):
+        prefix='Обычный текст без изменений. '*80
+        result=substantive_revision(prefix+'Россия атаковала Украину.',prefix+'Россию атаковала Украина.')
+        self.assertIsNotNone(result)
+        self.assertIn('Украина',''.join(p['text'] for p in result['after'] if p['changed']))
+        self.assertLessEqual(sum(len(p['text']) for p in result['after']),600)
 
     def test_ambiguous_lexical_rewrite_is_not_called_substantive(self):
         self.assertIsNone(substantive_revision('Опубликован материал.', 'Размещена публикация.'))

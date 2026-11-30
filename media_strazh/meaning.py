@@ -213,11 +213,20 @@ def substantive_revision(before, after):
     old, new = _revision_tokens(before), _revision_tokens(after)
     a, b = [item["key"] for item in old], [item["key"] for item in new]
     if a == b:
-        # Inflection can reverse the agent/patient even when entity aliases match.
-        nominative = re.compile(r"\b(?:Россия|Украина|Германия|Франция|Британия|Москва|Киев|Харьков)\b", re.I)
-        if not re.search(r"\b(?:РФ|ФРГ)\b", before + " " + after, re.I) and {v.casefold() for v in nominative.findall(before)} != {v.casefold() for v in nominative.findall(after)}:
-            reason = {"id": "participants", "label": "Изменена роль участника", "explanation": "Изменились формы названий участников; проверьте, кто совершает действие и на кого оно направлено."}
-            return _revision_result(before, after, [(0, len(before))], [(0, len(after))], [reason], 1, 0)
+        # A reciprocal change of two participants can reverse agent/patient.
+        # One corrected case ending or capitalization is insufficient evidence.
+        nominative = re.compile(r"(?:Россия|Украина|Германия|Франция|Британия|Москва|Киев|Харьков)", re.I)
+        roles = [(left, right) for left, right in zip(old, new)
+                 if left["key"] in ALIASES.values()
+                 and bool(nominative.fullmatch(left["raw"])) != bool(nominative.fullmatch(right["raw"]))]
+        old_subjects=sum(bool(nominative.fullmatch(left["raw"])) for left, _ in roles)
+        new_subjects=sum(bool(nominative.fullmatch(right["raw"])) for _, right in roles)
+        if (not re.search(r"\b(?:РФ|ФРГ)\b", before + " " + after, re.I)
+                and len({left["key"] for left, _ in roles}) >= 2 and old_subjects == new_subjects and old_subjects > 0):
+            reason = {"id": "participants", "label": "Изменена роль участника", "explanation": "Взаимно изменились формы названий участников; проверьте, кто совершает действие и на кого оно направлено."}
+            return _revision_result(before, after,
+                [(left["start"], left["end"]) for left, _ in roles],
+                [(right["start"], right["end"]) for _, right in roles], [reason], 1, 0)
         return None
     prefix = 0
     while prefix < min(len(a), len(b)) and a[prefix] == b[prefix]: prefix += 1
