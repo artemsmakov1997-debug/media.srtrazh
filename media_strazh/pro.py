@@ -4,7 +4,8 @@ from datetime import datetime
 from difflib import SequenceMatcher
 import re
 from .sources import SOURCES
-from .analysis import analyze
+from .meaning import (VERSION as MEANING_VERSION, event_words, word_key, framing_profile,
+                      evidence_parts, profile_evidence, substantive_revision)
 
 STOP = {'после','перед','через','будет','будут','который','также','этого','сообщили','заявил','назвал','самыми','самые','странами','страны','мире','мира'}
 TOPICS = (
@@ -31,7 +32,7 @@ def token_key(word):
     return root if len(root)>=4 else word
 
 def words(title):
-    return {token_key(w) for w in re.findall(r'[а-яёa-z0-9]+',title.lower()) if len(w)>3 and w not in STOP}
+    return event_words(title)
 
 def fragments(before, after):
     # Limit both computation and public reproduction. Include the first change.
@@ -58,22 +59,15 @@ def fragments(before, after):
     return segments(0),segments(1)
 
 def headline_parts(title, common):
-    findings=analyze({'title':title,'text':'Опубликован материал.'})['findings']
-    evidence=[(e,f) for f in findings for e in f['evidence'] if e['field']=='title']
-    result=[]
-    for m in re.finditer(r'\w+|\W+',title):
-        matches=[f for e,f in evidence if e['start']<m.end() and m.start()<e['end']]
-        part={'text':m.group(),'changed':bool(matches) or (token_key(m.group()) not in common and len(m.group())>3 and m.group().lower() not in STOP and bool(re.fullmatch(r'\w+',m.group())))}
-        if matches:
-            part['explanation']=' '.join(dict.fromkeys(
-                ('Цитата или переданная речь. ' if f['status']=='quoted_candidate' else '')+
-                f['label']+': '+f['explanation'] for f in matches))
-        result.append(part)
-    return result
+    # The common-vocabulary argument is retained for older callers. Different
+    # words alone no longer become editorial accents.
+    profile=framing_profile(title)
+    return evidence_parts(title,profile_evidence(profile),'title')
 
 def revision_content(text, telegram=False):
     # Forward-source attribution belongs to the preview wrapper, not the post.
     if telegram:text=re.sub(r'^Forwarded from[^\n]*(?:\n|$)','',text,flags=re.I)
+    text=re.sub(r'\n(?:Подписаться на канал|Подписывайтесь на наш канал|Читайте нас в Telegram)[^\n]*\s*$','',text,flags=re.I)
     return re.sub(r'\s+',' ',text).strip()
 
 def comparison_text_parts(text, phrases):
@@ -90,72 +84,138 @@ def comparison_text_parts(text, phrases):
         else:result.append(part)
     return result
 
+def _profile_key(profile):
+    return profile['focus'],tuple((a['id'],a['evidence']['field']) for a in profile['accents'])
+
+
+def _comparison_axes(items):
+    axes={}
+    for item in items:
+        for accent in item['accents']:
+            axis='territorial_control' if accent['id'] in {'occupation','liberation'} else 'evaluation' if accent['id'] in {'negative_evaluation','positive_evaluation'} else 'stance' if accent['id'] in {'support','opposition'} else accent['id']
+            label={'territorial_control':'Обозначение территориального контроля','evaluation':'Оценка события','stance':'Отношение к решению'}.get(axis,accent['label'])
+            axes.setdefault(axis,{'id':axis,'label':label,'items':{}})['items'].setdefault(item['source_id'],accent)
+    result=[]
+    if len({item['focus'] for item in items})>1:
+        # Both texts may mention the same consequences and justification, but
+        # foreground them differently. Presence alone misses that contrast.
+        result.append({'id':'primary_focus','label':'Главный акцент','items':[
+            {'source':item['source'],'source_id':item['source_id'],'accent':item['focus'],
+             'evidence':item['accents'][0]['evidence'] if item['accents'] else None}
+            for item in items]})
+    for axis in axes.values():
+        values=[]
+        for item in items:
+            accent=axis['items'].get(item['source_id'])
+            values.append({'source':item['source'],'source_id':item['source_id'],
+                           'accent':accent['label'] if accent else 'Акцент текущих правил не выделен',
+                           'accent_id':accent['id'] if accent else None,
+                           'evidence':accent['evidence'] if accent else None})
+        signatures={(v['accent_id'],v['evidence']['field'] if v['evidence'] else None) for v in values}
+        if len(signatures)>1:result.append({'id':axis['id'],'label':axis['label'],'items':values})
+    return result[:5]
+
+
 def pro_snapshot(store):
-    # Select revision-bearing articles first: a global recent-row cap hid
-    # older real changes behind new single-version publications.
     rows=store.db.execute('''SELECT a.id,a.source_id,r.id AS revision_id,r.title,r.text,r.canonical_url,
         r.published_at,r.retrieved_at,r.extractor_version FROM articles a JOIN revisions r ON r.article_id=a.id
         WHERE a.id IN (SELECT article_id FROM revisions GROUP BY article_id HAVING count(*)>1)
         ORDER BY r.retrieved_at DESC,r.id DESC LIMIT 20000''').fetchall()
     by_article=defaultdict(list)
-    for r in rows:by_article[r['id']].append(r)
-    history=[]; latest=[]
+    for row in rows:by_article[row['id']].append(row)
+    history=[];filtered_revisions=0
     for versions in by_article.values():
-        versions.sort(key=lambda r:(r['retrieved_at'],r['revision_id']))
+        versions.sort(key=lambda row:(row['retrieved_at'],row['revision_id']))
         current=versions[-1];source=SOURCES.get(current['source_id'])
         if not source:continue
         pairs=[]
         for old,new in zip(versions,versions[1:]):
             if old['extractor_version']!=new['extractor_version']:continue
-            old_title,new_title=revision_content(old['title']),revision_content(new['title'])
-            old_text,new_text=revision_content(old['text'],source.platform=='telegram'),revision_content(new['text'],source.platform=='telegram')
-            title_changed=old_title!=new_title;text_changed=old_text!=new_text
-            if not(title_changed or text_changed):continue
-            for kind,before_content,after_content,changed in (('title',old_title,new_title,title_changed),('text',old_text,new_text,text_changed)):
-                if not changed:continue
-                before,after=fragments(before_content,after_content)
-                if not before and not after:continue
-                pairs.append({'before':before,'after':after,'before_at':old['retrieved_at'],'after_at':new['retrieved_at'],
+            fields=(('title',revision_content(old['title']),revision_content(new['title'])),
+                    ('text',revision_content(old['text'],source.platform=='telegram'),revision_content(new['text'],source.platform=='telegram')))
+            for kind,before,after in fields:
+                if before==after:continue
+                change=substantive_revision(before,after)
+                if not change:
+                    filtered_revisions+=1;continue
+                pairs.append({**change,'before_at':old['retrieved_at'],'after_at':new['retrieved_at'],
                               'kind':kind,'title':new['title'][:250]})
-        if pairs:history.append({'source':source.name,'source_id':source.id,'url':current['canonical_url'],
-                                  'versions':pairs[-5:]})
-    latest_rows=store.db.execute('''SELECT a.source_id,r.id AS revision_id,r.title,r.canonical_url,r.published_at
-        FROM articles a JOIN revisions r ON r.id=a.current_revision_id
-        WHERE r.title<>'' ORDER BY r.retrieved_at DESC,r.id DESC LIMIT 4000''').fetchall()
-    latest=[(r,SOURCES[r['source_id']]) for r in latest_rows
-            if r['source_id'] in SOURCES and political_topic(r['title'])]
+        if pairs:history.append({'source':source.name,'source_id':source.id,'url':current['canonical_url'],'versions':pairs[-5:]})
+    latest_rows=store.db.execute('''SELECT a.source_id,r.id AS revision_id,r.title,substr(r.text,1,2500) AS lead,
+        r.canonical_url,r.published_at FROM articles a JOIN revisions r ON r.id=a.current_revision_id
+        WHERE r.title<>'' OR r.text<>'' ORDER BY r.retrieved_at DESC,r.id DESC LIMIT 4000''').fetchall()
+    latest=[]
+    for raw in latest_rows:
+        source=SOURCES.get(raw['source_id'])
+        if not source:continue
+        row=dict(raw);title=row['title'].strip()
+        if not title and source.platform=='telegram':
+            lines=[line.strip() for line in row['lead'].splitlines() if line.strip()]
+            if lines and lines[0].lower().startswith('forwarded from'):lines=lines[1:]
+            title=lines[0] if lines else ''
+            if len(title)>250:title=title[:250].rsplit(' ',1)[0]
+            row['title_source']='post_excerpt'
+        else:row['title_source']='headline'
+        if not title:continue
+        row['title']=title[:250]
+        row['topic']=political_topic(row['title']) or political_topic(row['lead'][:500])
+        if not row['topic']:continue
+        row['keys']=words(row['title']+' '+row['lead'][:400]);row['title_keys']=words(row['title'])
+        row['profile']=framing_profile(row['title'],row['lead'])
+        try:row['timestamp']=datetime.fromisoformat(row['published_at']).timestamp()
+        except (ValueError,TypeError,OverflowError):continue
+        latest.append((row,source))
+    inverted=defaultdict(set)
+    for index,(row,source) in enumerate(latest):
+        for key in row['keys']:inverted[key].add(index)
     stories=[];used=set()
     for i,(anchor,source) in enumerate(latest):
-        if i in used or len(words(anchor['title']))<3:continue
+        if i in used or len(anchor['keys'])<3:continue
+        counts=defaultdict(int)
+        for key in anchor['keys']:
+            for j in inverted[key]:
+                if j>i and j not in used:counts[j]+=1
+        candidates=sorted((j for j,count in counts.items() if count>=2),key=lambda j:(-counts[j],j))
         group=[(anchor,source)];publishers={source.publisher};indices=[i]
-        for j,(other,other_source) in enumerate(latest[i+1:],i+1):
-            if j in used or other_source.publisher in publishers:continue
-            try:
-                delta=abs((datetime.fromisoformat(anchor['published_at'])-datetime.fromisoformat(other['published_at'])).total_seconds())
-            except (ValueError,TypeError):continue
-            if delta>86400:continue
-            a,b=words(anchor['title']),words(other['title']);shared=a&b
-            if political_topic(other['title'])!=political_topic(anchor['title']):continue
-            if len(shared)<3 or len(shared)/len(a|b)<.4:continue
-            if len(a^b)<2:continue
-            # Different numbers can indicate different events or outcomes.
-            if re.findall(r'\d+',anchor['title'])!=re.findall(r'\d+',other['title']):continue
+        for j in candidates:
+            other,other_source=latest[j]
+            if other_source.publisher in publishers or abs(anchor['timestamp']-other['timestamp'])>86400:continue
+            if other['topic']!=anchor['topic']:continue
+            shared=anchor['keys']&other['keys']
+            if len(shared)<3:
+                # A concrete named location plus an event can be enough when
+                # one outlet foregrounds casualties and another justification.
+                named=lambda title:{word_key(m.group()) for m in re.finditer(r'(?<=\s)[А-ЯЁ][а-яё]{3,}',title)}
+                if not (named(anchor['title'])&named(other['title'])&shared):continue
+            if max(len(shared)/len(anchor['keys']|other['keys']),len(anchor['title_keys']&other['title_keys'])/len(anchor['title_keys']|other['title_keys']))<.25:continue
+            if len(anchor['title_keys']&other['title_keys'])<2:continue
+            if _profile_key(anchor['profile'])==_profile_key(other['profile']):continue
+            a_numbers=re.findall(r'\d+',anchor['title']);b_numbers=re.findall(r'\d+',other['title'])
+            if a_numbers and b_numbers and a_numbers!=b_numbers:continue
             group.append((other,other_source));publishers.add(other_source.publisher);indices.append(j)
             if len(group)==6:break
         if len(group)<2:continue
+        items=[]
+        for row,item_source in group:
+            profile=row['profile'];evidence=profile_evidence(profile)
+            items.append({'source':item_source.name,'source_id':item_source.id,'url':row['canonical_url'],
+                          'published_at':row['published_at'],'title':row['title'],'title_source':row['title_source'],
+                          'revision_id':row['revision_id'],'focus':profile['focus'],'focus_explanation':profile['explanation'],
+                          'accents':profile['accents'],'phrases':evidence_parts(row['title'],evidence,'title')})
+        axes=_comparison_axes(items)
+        if not axes:continue
         used.update(indices)
-        common=set.intersection(*(words(r['title']) for r,s in group))
-        stories.append({'topic':political_topic(anchor['title']),'contrast':len(set.union(*(words(r['title']) for r,s in group))-common),'title':anchor['title'][:250],'items':[{'source':s.name,'url':r['canonical_url'],
-            'published_at':r['published_at'],'title':r['title'][:250],'revision_id':r['revision_id'],
-            'phrases':headline_parts(r['title'][:250],common)} for r,s in group]})
+        stories.append({'topic':anchor['topic'],'contrast':len(axes),'title':anchor['title'],
+                        'method':MEANING_VERSION,'comparison':axes,'items':items})
         if len(stories)==40:break
-    history.sort(key=lambda h:h['versions'][-1]['after_at'],reverse=True)
+    history.sort(key=lambda item:item['versions'][-1]['after_at'],reverse=True)
     stories.sort(key=lambda item:(item['contrast'],len(item['items'])),reverse=True)
-    # Publish only the bodies of the selected stories, never the full retained corpus.
     for story in stories[:8]:
         for item in story['items']:
             row=store.db.execute('SELECT text FROM revisions WHERE id=?',(item.pop('revision_id'),)).fetchone()
-            text=row['text'] or ''
-            item['text']=text
-            item['text_phrases']=comparison_text_parts(text,item['phrases'])
-    return {'schema_version':'pro-evidence-1.0','stories':stories[:8],'history':history[:20]}
+            text=row['text'] or '';item['text']=text
+            evidence=[{**a['evidence'],'explanation':a['label']+': '+a['explanation']} for a in item['accents']]
+            item['text_phrases']=evidence_parts(text,evidence,'text')
+    return {'schema_version':'pro-evidence-2.0','meaning_version':MEANING_VERSION,
+            'stories':stories[:8],'history':history[:20],
+            'history_policy':{'only_substantive':True,'unpublished_editorial_or_ambiguous':filtered_revisions}}

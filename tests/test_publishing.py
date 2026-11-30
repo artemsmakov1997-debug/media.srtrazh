@@ -50,7 +50,7 @@ class PublishingTests(unittest.TestCase):
         output = self.path / "pro-site"
         build_site(self.store, output, limit=1, runtime_dir=self.runtime)
         report = json.loads((output / "data/pro.json").read_text())
-        self.assertEqual(report['schema_version'], 'pro-evidence-1.0')
+        self.assertEqual(report['schema_version'], 'pro-evidence-2.0')
         self.assertEqual(report['history'], [])
         self.assertFalse((output / 'business.html').exists())
         self.assertFalse((output / 'business/index.html').exists())

@@ -31,15 +31,16 @@ def pro_ui(browser,base,site):
             title=f'Редакция {number}: закроют две полосы'
             body=f'Полный текст {number}.\nЗакроют две полосы. '+('Длинный абзац. '*150)+'Конец сохранённой публикации. <script>не HTML</script>'
             items.append({'source':f'Редакция {number}','url':f'https://tass.ru/test/{number}',
-                          'published_at':'2026-11-19T10:00:00Z','title':title,
+                          'published_at':'2026-11-19T10:00:00Z','title':title,'source_id':str(number),'focus':'Последствия для людей','focus_explanation':'Подчёркнуты последствия для людей.',
                           'phrases':[{'text':f'Редакция {number}: ','changed':False},{'text':'закроют','changed':True},{'text':' две полосы','changed':False}],
                           'text':body,'text_phrases':[{'text':f'Полный текст {number}.\n','changed':False},{'text':'Закроют','changed':True},{'text':body.split('Закроют',1)[1],'changed':False}]})
         # Simulate an older snapshot that has no body yet for one publication.
         items[-1].pop('text');items[-1].pop('text_phrases')
-        fixture={'schema_version':'pro-evidence-1.0','stories':[
-            {'topic':'Права и свободы','title':'Общий заголовок сюжета','items':items},
+        fixture={'schema_version':'pro-evidence-2.0','stories':[
+            {'topic':'Права и свободы','title':'Общий заголовок сюжета','comparison':[{'id':'human_impact','label':'Последствия для людей','items':[{'source':'Редакция 0','accent':'Последствия для людей','evidence':{'field':'title','quote':'закроют две полосы'}}]}],'items':items},
             {'topic':'Международные переговоры','title':'Другой сюжет','items':items[:2]}],
-            'history':[{'source':'Редакция','url':'https://tass.ru/test','versions':[{'before':[{'text':'все полосы','changed':True}],'after':[{'text':'две полосы','changed':True}],'before_at':'2026-11-19T10:00:00Z','after_at':'2026-11-19T11:00:00Z','kind':'title','title':'Закроют две полосы'}]}]}
+            'history':[{'source':'Редакция','url':'https://tass.ru/test','versions':[{'before':[{'text':'все полосы','changed':True}],'after':[{'text':'две полосы','changed':True}],'before_at':'2026-11-19T10:00:00Z','after_at':'2026-11-19T11:00:00Z','kind':'title','title':'Закроют две полосы','significance':{'kind':'content','reasons':[{'label':'Масштаб утверждения','explanation':'Все заменили на часть.'}]} }]}]}
+        fixture['history'][0]['versions'].append({'kind':'title','title':'Корректура не должна быть показана','before':[{'text':'прием','changed':True}],'after':[{'text':'приём','changed':True}],'significance':{'kind':'editorial'}})
         page.route('**/data/pro.json',lambda route:route.fulfill(json=fixture))
         page.goto(base+'/analysis/#stories');page.reload()
         page.locator('.pro-story').first.wait_for()
@@ -47,6 +48,9 @@ def pro_ui(browser,base,site):
         first=page.locator('.pro-story').first
         assert first.locator('.pro-headline').count()==3
         assert first.locator('.pro-show-all').count()==1
+        first.locator('.pro-comparison-details summary').click()
+        assert 'Последствия для людей' in first.locator('.pro-comparison-details').inner_text()
+        assert first.locator('.pro-focus').count()==3
         assert page.locator('.pro-story').nth(1).locator('.pro-headline').count()==2
         assert page.locator('.pro-story').nth(1).locator('.pro-show-all').count()==0
         assert first.locator('.pro-story-count').inner_text()=='4 публикации'
@@ -91,6 +95,11 @@ def pro_ui(browser,base,site):
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
         assert page.locator('#historyPanel .section-head').count()==0
         page.locator('[data-mode=history]').click();assert page.locator('.pro-version del').inner_text()=='все полосы';assert page.locator('.pro-version ins').inner_text()=='две полосы';assert 'МСК' in page.locator('.pro-revision').inner_text()
+        assert page.locator('.pro-revision .pro-diff').count()==1
+        assert 'Масштаб утверждения' in page.locator('.pro-revision-reasons').inner_text()
+        assert 'Корректура не должна' not in page.locator('#historyContent').inner_text()
+        page.locator('.pro-history-policy summary').click()
+        assert '30.11.2026' in page.locator('.pro-history-policy').inner_text()
         actions=page.locator('.pro-revision .pro-source-actions')
         assert actions.evaluate("el=>{const s=getComputedStyle(el),a=el.querySelector('a').getBoundingClientRect(),r=el.getBoundingClientRect();return ['flex-end','flow-end'].includes(s.justifyContent)&&parseFloat(s.paddingTop)>=20&&Math.abs(a.right-r.right)<2}")
         if width in (390,1280):page.screenshot(path=str(output/f'history-{width}.png'),full_page=True)

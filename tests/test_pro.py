@@ -24,7 +24,8 @@ class ProTests(unittest.TestCase):
   item=next(i for i in pro_snapshot(self)['stories'][0]['items'] if i['source']=='ТАСС')
   self.assertEqual(item['text'],text)
   self.assertEqual(''.join(p['text'] for p in item['text_phrases']),text)
-  self.assertTrue(any(p['changed'] and p['text']=='поддержала' for p in item['text_phrases']))
+  self.assertTrue(any(p['changed'] and 'поддержала' in p['text'] and p.get('explanation') for p in item['text_phrases']))
+  self.assertEqual(item['focus'],'Поддержка решения')
   self.assertNotIn('revision_id',item)
 
  def test_body_comparison_marks_only_title_accents_and_preserves_text(self):
@@ -65,9 +66,10 @@ class ProTests(unittest.TestCase):
   after=before.replace('Старый срок','Новый срок')
   a,b=fragments(before,after)
   self.assertTrue(any(x['changed'] and 'Новый' in x['text'] for x in b))
-  self.add(1,'tass','Первый заголовок')
-  self.add(2,'tass','Второй заголовок',time='2026-11-19T12:00:00+00:00',article=1)
-  self.db.execute("UPDATE revisions SET text='Уточнённый текст' WHERE id=2")
+  self.add(1,'tass','Погибли два человека')
+  self.add(2,'tass','Погибли три человека',time='2026-11-19T12:00:00+00:00',article=1)
+  self.db.execute("UPDATE revisions SET text='Переговоры начались утром' WHERE id=1")
+  self.db.execute("UPDATE revisions SET text='Переговоры завершились утром' WHERE id=2")
   self.assertEqual({v['kind'] for v in pro_snapshot(self)['history'][0]['versions']},{'title','text'})
 
  def test_headline_explanations_use_the_existing_detector(self):
@@ -81,8 +83,8 @@ class ProTests(unittest.TestCase):
    self.add(id,source,title)
   self.assertEqual(pro_snapshot(self)['stories'],[])
  def test_old_edits_are_not_hidden_by_recent_single_version_articles(self):
-  self.add(1,'tass','Первый заголовок',time='2026-10-01T10:00:00+00:00')
-  self.add(2,'tass','Уточнённый заголовок',time='2026-10-01T11:00:00+00:00',article=1)
+  self.add(1,'tass','Переговоры назначены на 10 часов',time='2026-10-01T10:00:00+00:00')
+  self.add(2,'tass','Переговоры назначены на 12 часов',time='2026-10-01T11:00:00+00:00',article=1)
   for id in range(3,1105):self.add(id,'ria','Новая одиночная публикация')
   self.assertEqual(len(pro_snapshot(self)['history']),1)
 

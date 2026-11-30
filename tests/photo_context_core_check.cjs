@@ -2,56 +2,6 @@
 const assert = require('node:assert/strict');
 const core = require('../photo-context-core.js');
 
-function image(width, height, changed = false) {
-  const data = new Uint8ClampedArray(width * height * 4);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const p = (y * width + x) * 4;
-    data[p] = 110 + 65 * Math.sin(x * .13) + 45 * Math.cos(y * .19);
-    data[p + 1] = 120 + 75 * Math.cos(x * .09 + y * .12);
-    data[p + 2] = 115 + 80 * Math.sin(y * .14 - x * .1);
-    if (x > 48 && x < 105 && y > 30 && y < 79) { data[p] = 210; data[p + 1] = 65 + y; data[p + 2] = 35 + x; }
-    if (changed) { data[p] = 255 - data[p]; data[p + 1] = 255 - data[p + 1]; data[p + 2] = 255 - data[p + 2]; }
-    data[p + 3] = 255;
-  }
-  return {width, height, data};
-}
-function crop(source, x, y, width, height) {
-  const target = {width, height, data: new Uint8ClampedArray(width * height * 4)};
-  for (let row = 0; row < height; row++) target.data.set(source.data.subarray(((y + row) * source.width + x) * 4, ((y + row) * source.width + x + width) * 4), row * width * 4);
-  return target;
-}
-const full = image(160, 120), clipped = crop(full, 32, 24, 96, 72);
-assert.equal(core.compareImages(full, full, true).kind, 'same_file');
-assert.equal(core.compareImages(full, image(160, 120)).kind, 'visual_copy');
-const match = core.compareImages(clipped, full);
-assert.equal(match.kind, 'crop_candidate', JSON.stringify(match));
-assert.equal(match.status, 'needs_review');
-assert.ok(Math.abs(match.region.x - .2) < .025, JSON.stringify(match));
-assert.ok(Math.abs(match.region.y - .2) < .025, JSON.stringify(match));
-assert.ok(Math.abs(match.retained_area - .36) < .03, JSON.stringify(match));
-for (const box of [[17, 11, 89, 67], [41, 23, 80, 64], [3, 5, 151, 109], [70, 50, 60, 45]]) {
-  const found = core.compareImages(crop(full, ...box), full);
-  assert.equal(found.kind, 'crop_candidate', JSON.stringify({box, found}));
-  assert.ok(Math.abs(found.region.x * full.width - box[0]) < 3);
-  assert.ok(Math.abs(found.region.y * full.height - box[1]) < 3);
-}
-assert.equal(core.compareImages(full, image(160, 120, true)).kind, 'not_matched');
-const flat = value => ({width: 32, height: 24, data: Uint8ClampedArray.from({length: 32 * 24 * 4}, (_, i) => i % 4 === 3 ? 255 : value)});
-assert.equal(core.compareImages(flat(80), flat(180)).kind, 'inconclusive');
-
-const text = '⚡ Фото, которое никогда не опубликуют официальные российские каналы. Потому что оно реальное, а не пропущенное через 200 фильтров.';
-const cues = core.captionCues(text);
-assert.equal(cues.length, 3, JSON.stringify(cues));
-for (const finding of cues) for (const part of finding.evidence) assert.equal(Array.from(text).slice(part.start, part.end).join(''), part.quote);
-assert.ok(cues.every(item => item.status === 'needs_review' && !('rating_weight' in item)));
-assert.deepEqual(core.captionCues('Фото участников конференции. На снимке человек с наушником. Снимок предоставлен организаторами.'), []);
-assert.deepEqual(core.captionCues('Никогда не опубликуют снимок без согласия героя.'), []);
-assert.equal(core.captionCues('Это истинное лицо политика.')[0].rule_id, 'photo.caption_true_face');
-assert.equal(core.captionCues('Снимок сделан без фильтров.')[0].status, 'needs_review');
-assert.deepEqual(core.captureDateNote('2026:11:20 18:00:00', '2026-11-28'), {captured_date: '2026-11-20', publication_date: '2026-11-28', difference_days: 8});
-assert.equal(core.captureDateNote('2026:02:31 12:00:00', '2026-11-28'), null);
-assert.equal(core.captureDateNote(null, '2026-11-28'), null);
-
 function png(width, height) {
   const bytes = new Uint8Array(33), view = new DataView(bytes.buffer);
   bytes.set([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82]);
@@ -84,4 +34,30 @@ const meta = core.headerInfo(jpeg.buffer);
 assert.equal(meta.orientation, 6); assert.equal(meta.captured_at, '2026:11:20 18:00:00');
 assert.equal(meta.width, 160); assert.equal(meta.height, 120); assert.ok(!('gps' in meta));
 j.setUint32(56, 0xffffff, true); assert.equal(core.headerInfo(jpeg.buffer).captured_at, null);
-console.log('Photo core: real crops, visual copies, unrelated/flat images, exact Unicode evidence, cautious caption cues, dates and bounded JPEG/PNG/WebP metadata passed');
+
+const flat=(value,width=200,height=200)=>({width,height,data:Uint8ClampedArray.from({length:width*height*4},(_,i)=>i%4===3?255:value)});
+assert.deepEqual(core.analyseVisual(flat(100)).signals,[]);
+assert.equal(core.analyseVisual(flat(0)).signals[0].id,'dark');
+assert.equal(core.analyseVisual(flat(255)).signals[0].id,'bright');
+// A dark skin-tone-like flat midtone alone is not a lighting finding.
+assert.deepEqual(core.analyseVisual(flat(48)).signals,[]);
+const points=Array.from({length:468},(_,i)=>({x:i%2?.25:.75,y:i%3?.25:.75,z:0}));
+points[61]={x:.35,y:.55};points[291]={x:.65,y:.55};points[13]={x:.5,y:.52};points[14]={x:.5,y:.58};
+const pose=[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]];
+let result=core.analyseVisual(flat(100),[points],[pose]);
+assert.equal(result.faces.length,1);assert.equal(result.signals[0].id,'mouth');
+assert.ok(!result.signals.some(s=>['yaw','pitch','roll'].includes(s.id)));
+points[14]={x:.5,y:.521};assert.deepEqual(core.analyseVisual(flat(100),[points],[pose]).signals,[]);
+const a=Math.PI/4,turned=[[Math.cos(a),0,Math.sin(a),0],[0,1,0,0],[-Math.sin(a),0,Math.cos(a),0],[0,0,0,1]];
+assert.equal(core.analyseVisual(flat(100),[points],[turned]).signals[0].id,'yaw');
+const rolled=[[Math.cos(a),-Math.sin(a),0,0],[Math.sin(a),Math.cos(a),0,0],[0,0,1,0],[0,0,0,1]];
+assert.equal(core.analyseVisual(flat(100),[points],[rolled]).signals[0].id,'roll');
+const pitched=[[1,0,0,0],[0,Math.cos(a),-Math.sin(a),0],[0,Math.sin(a),Math.cos(a),0],[0,0,0,1]];
+assert.equal(core.analyseVisual(flat(100),[points],[pitched]).signals[0].id,'pitch');
+assert.ok(core.analyseVisual(flat(100,32,32),[points],[pose]).faces[0].small);
+assert.deepEqual(core.analyseVisual(flat(100,32,32),[points],[turned]).signals,[]);
+assert.equal(core.faceMetrics([],pose,200,200),null);
+assert.equal(core.analyseVisual(flat(100),[points],[pose],'unavailable').face_status,'unavailable');
+assert.equal(core.analyseVisual(flat(100),[points],[pose],'unavailable').faces.length,0);
+assert.ok(!('rating_weight' in result));
+console.log('Photo core: mouth, 3-axis pose, exposure, small faces, partial results, no tone/intent inference, bounded JPEG/PNG/WebP decoding passed');

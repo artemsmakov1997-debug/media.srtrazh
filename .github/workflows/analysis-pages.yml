@@ -59,6 +59,8 @@ jobs:
         run: python3 -m unittest discover -s tests -v
       - name: Prepare verified browser runtime
         run: python3 -m media_strazh prepare-browser
+      - name: Prepare verified local photo model
+        run: python3 -m media_strazh prepare-photo
       # Catch rating HTML/CSS/interaction regressions before the 15-minute
       # collection. The test serves a small synthetic site and intercepts
       # rating.json with a deterministic fixture.
@@ -178,7 +180,7 @@ jobs:
           path: /tmp/lexicon-report
           retention-days: 30
       - name: Build public site
-        run: python3 -m media_strazh build-site --db /tmp/media-strazh-pilot.sqlite3 --output _site --limit 100
+        run: python3 -m media_strazh build-site --db /tmp/media-strazh-pilot.sqlite3 --output _site --limit 100 --photo-runtime-dir _runtime/face-mesh
       - name: Report unique publication counts
         run: |
           python3 - <<'PY'

@@ -1,0 +1,5 @@
+NASA photograph of Eileen Collins, public domain / no known copyright restrictions.
+Regression fixture only; not included in the published site.
+Source: https://github.com/scikit-image/scikit-image/blob/main/src/_skimage2/data/astronaut.png
+Attribution and copyright statement: scikit-image data.astronaut documentation,
+https://github.com/scikit-image/scikit-image/blob/main/src/_skimage2/data/_fetchers.py
