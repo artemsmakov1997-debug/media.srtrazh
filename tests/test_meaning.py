@@ -136,12 +136,20 @@ class ProMeaningIntegrationTests(unittest.TestCase):
         self.add(1,'tass','Россия освободила город в ходе военной операции')
         self.add(2,'ria','Россия оккупировала город в ходе военной операции')
         report=pro_snapshot(self)
-        self.assertEqual(report['stories'][0]['comparison'][0]['id'],'territorial_control')
+        self.assertIn('territorial_control',{axis['id'] for axis in report['stories'][0]['comparison']})
         self.db.execute('DELETE FROM articles');self.db.execute('DELETE FROM revisions')
         self.add(1,'tass','Германия поддержала новые санкции против России')
         self.add(2,'ria','Германия не поддержала новые санкции против России')
         report=pro_snapshot(self)
         self.assertIn('stance',{a['id'] for a in report['stories'][0]['comparison']})
+
+    def test_same_facts_can_have_different_primary_emphasis(self):
+        self.add(1,'tass','После удара по Харькову погибли люди. Удар назвали ответом на обстрел России.')
+        self.add(2,'ria','Удар по Харькову назвали ответом на обстрел России. После удара погибли люди.')
+        story=pro_snapshot(self)['stories'][0]
+        primary=next(axis for axis in story['comparison'] if axis['id']=='primary_focus')
+        self.assertEqual({v['accent'] for v in primary['items']},{'Последствия для людей','Обоснование решения'})
+        self.assertTrue(all(v['evidence']['quote'] for v in primary['items']))
 
     def test_only_substantive_revision_is_published(self):
         self.add(1, 'tass', 'Встреча 30.11.2026. Погибли 2 человека.')

@@ -96,6 +96,13 @@ def _comparison_axes(items):
             label={'territorial_control':'Обозначение территориального контроля','evaluation':'Оценка события','stance':'Отношение к решению'}.get(axis,accent['label'])
             axes.setdefault(axis,{'id':axis,'label':label,'items':{}})['items'].setdefault(item['source_id'],accent)
     result=[]
+    if len({item['focus'] for item in items})>1:
+        # Both texts may mention the same consequences and justification, but
+        # foreground them differently. Presence alone misses that contrast.
+        result.append({'id':'primary_focus','label':'Главный акцент','items':[
+            {'source':item['source'],'source_id':item['source_id'],'accent':item['focus'],
+             'evidence':item['accents'][0]['evidence'] if item['accents'] else None}
+            for item in items]})
     for axis in axes.values():
         values=[]
         for item in items:
