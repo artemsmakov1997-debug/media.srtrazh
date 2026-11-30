@@ -1,0 +1,6 @@
+MediaPipe Face Mesh, official Google @mediapipe/face_mesh package 0.4.1633559619.
+Copyright Google LLC and The Closure Library Authors. Apache License 2.0.
+Unmodified runtime and model files, self-hosted on this site.
+Package: https://www.npmjs.com/package/@mediapipe/face_mesh
+Source: https://github.com/google-ai-edge/mediapipe
+This application measures visible geometry and exposure, not identity, emotions or editorial intent.

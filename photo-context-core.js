@@ -80,120 +80,58 @@
     return info;
   }
 
-  const cueRules = [
-    ['photo.caption_publication_claim', 'Утверждение о выборе фотографий',
-      /(?:никогда|ни\s+за\s+что)[^.!?\n]{0,90}(?:не\s+(?:опубликуют|покажут|разместят)|не\s+увидите)[^.!?\n]{0,70}(?:канал[а-яё]*|сми|официальн[а-яё]*|телевидени[а-яё]*)/giu,
-      'Подпись утверждает, какие снимки другие редакции показывают или скрывают. Нужна проверка их публикаций; одно фото не подтверждает это утверждение.'],
-    ['photo.caption_authenticity_claim', 'Заявление о подлинности или обработке',
-      /(?:фото|фотография|снимок)[^.!?\n]{0,35}(?:реальн[а-яё]*|настоящ[а-яё]*|без\s+(?:фильтров|ретуши|обработки))|без\s+(?:фильтров|ретуши|фотошопа)|(?:оно|она)\s+(?:реальн[а-яё]*|настоящ[а-яё]*)\s*,?\s*а\s+не/giu,
-      'Это заявление о происхождении или обработке изображения. Для проверки нужны исходный файл и источник; подпись сама по себе не подтверждает подлинность.'],
-    ['photo.caption_filter_quantity', 'Утверждение о масштабе обработки',
-      /(?:\d{2,5}|сотн[а-яё]*|десятк[а-яё]*)\s+(?:разных\s+)?(?:фильтр[а-яё]*|сло[йяе][а-яё]*\s+фотошопа)/giu,
-      'Количество фильтров может быть преувеличением. Без истории обработки это число нельзя проверить по внешнему виду фотографии.'],
-    ['photo.caption_true_face', 'Формулировка «истинное лицо»',
-      /(?:вот\s+(?:оно\s+)?|это\s+)(?:настоящее|истинное)\s+лицо[^.!?\n]{0,60}/giu,
-      'Эта формулировка может быть оценочным образом или буквальным описанием. Проверьте, предлагает ли подпись судить о человеке или явлении по одному выбранному изображению.']
-  ];
-  function captionCues(text) {
-    const findings = [];
-    for (const [rule_id, label, pattern, explanation] of cueRules) {
-      pattern.lastIndex = 0;
-      for (const match of text.matchAll(pattern)) {
-        const start = Array.from(text.slice(0, match.index)).length;
-        findings.push({rule_id, label, status: 'needs_review', explanation,
-          evidence: [{field: 'text', start, end: start + Array.from(match[0]).length, quote: match[0]}]});
-      }
+  function lightMetrics(image, region = {x:0,y:0,width:1,height:1}) {
+    const {width,height,data}=image;
+    const x0=Math.max(0,Math.floor(region.x*width)), y0=Math.max(0,Math.floor(region.y*height));
+    const x1=Math.min(width,Math.ceil((region.x+region.width)*width)), y1=Math.min(height,Math.ceil((region.y+region.height)*height));
+    let count=0,sum=0,shadow=0,highlight=0,edge=0,edges=0,left=0,right=0,nl=0,nr=0;
+    const luma=(x,y)=>{const k=(y*width+x)*4;return .2126*data[k]+.7152*data[k+1]+.0722*data[k+2];};
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+      const value=luma(x,y);count++;sum+=value;shadow+=value<12;highlight+=value>246;
+      if(x<(x0+x1)/2){left+=value;nl++;}else{right+=value;nr++;}
+      if(x+1<x1){edge+=Math.abs(value-luma(x+1,y));edges++;}
+      if(y+1<y1){edge+=Math.abs(value-luma(x,y+1));edges++;}
     }
-    return findings;
+    return {mean:sum/(count||1),shadow:shadow/(count||1),highlight:highlight/(count||1),detail:edge/(edges||1),side_difference:Math.abs(left/(nl||1)-right/(nr||1))};
   }
-
-  const sample = (image, x, y, channel) => {
-    x = Math.max(0, Math.min(image.width - 1, x)); y = Math.max(0, Math.min(image.height - 1, y));
-    const left = Math.floor(x), top = Math.floor(y), dx = x - left, dy = y - top;
-    const at = (px, py) => image.data[(py * image.width + px) * 4 + channel];
-    return at(left, top) * (1 - dx) * (1 - dy) + at(Math.min(left + 1, image.width - 1), top) * dx * (1 - dy) +
-      at(left, Math.min(top + 1, image.height - 1)) * (1 - dx) * dy +
-      at(Math.min(left + 1, image.width - 1), Math.min(top + 1, image.height - 1)) * dx * dy;
-  };
-  function descriptor(image, region = {x: 0, y: 0, width: image.width, height: image.height}, size = 16) {
-    const rgb = [], grey = [];
-    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-      const px = region.x + (x + .5) * region.width / size - .5, py = region.y + (y + .5) * region.height / size - .5;
-      const r = sample(image, px, py, 0), g = sample(image, px, py, 1), b = sample(image, px, py, 2);
-      rgb.push(r, g, b); grey.push(.2126 * r + .7152 * g + .0722 * b);
+  function faceMetrics(points,pose,width,height){
+    if(!Array.isArray(points)||points.length<468||points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)))return null;
+    const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+    const box={x:Math.max(0,Math.min(...xs)),y:Math.max(0,Math.min(...ys)),width:Math.min(1,Math.max(...xs))-Math.max(0,Math.min(...xs)),height:Math.min(1,Math.max(...ys))-Math.max(0,Math.min(...ys))};
+    const distance=(a,b)=>Math.hypot((points[a].x-points[b].x)*width,(points[a].y-points[b].y)*height);
+    const mouth=distance(13,14)/Math.max(1,distance(61,291));
+    let yaw=null,pitch=null,roll=null;
+    if(Array.isArray(pose)&&pose.length===4&&pose.every(row=>Array.isArray(row)&&row.length===4&&row.every(Number.isFinite))){
+      const deg=180/Math.PI;
+      yaw=Math.atan2(-pose[2][0],Math.hypot(pose[0][0],pose[1][0]))*deg;
+      pitch=Math.atan2(pose[2][1],pose[2][2])*deg;roll=Math.atan2(pose[1][0],pose[0][0])*deg;
     }
-    const mean = grey.reduce((sum, value) => sum + value, 0) / grey.length;
-    const deviation = Math.sqrt(grey.reduce((sum, value) => sum + (value - mean) ** 2, 0) / grey.length);
-    return {rgb, grey, mean, deviation};
+    return {box,mouth,yaw,pitch,roll,small:Math.min(box.width*width,box.height*height)<70};
   }
-  function distance(a, b) {
-    let cross = 0, error = 0;
-    for (let i = 0; i < a.grey.length; i++) cross += (a.grey[i] - a.mean) * (b.grey[i] - b.mean);
-    for (let i = 0; i < a.rgb.length; i++) error += Math.abs(a.rgb[i] - b.rgb[i]);
-    return {correlation: a.deviation * b.deviation > 1 ? cross / (a.grey.length * a.deviation * b.deviation) : 0,
-      error: error / (a.rgb.length * 255)};
+  function analyseVisual(image,landmarks=[],poses=[],faceStatus='complete'){
+    const light=lightMetrics(image),signals=[],faces=[];
+    const add=(id,label,explanation,face_index=null,region=null)=>signals.push({id,label,explanation,face_index,region});
+    if(light.shadow>.4&&light.detail<9)add('dark','Много глубоких теней',`Около ${Math.round(light.shadow*100)}% кадра почти чёрные; детали могут теряться. Это может быть освещение сцены, а не обработка.`);
+    if(light.highlight>.4&&light.detail<9)add('bright','Много светлых участков без деталей',`Около ${Math.round(light.highlight*100)}% кадра близки к белому. Проверьте, не теряются ли важные детали; светлый фон тоже даёт такой результат.`);
+    if(faceStatus==='complete')landmarks.slice(0,5).forEach((points,index)=>{
+      const face=faceMetrics(points,poses[index],image.width,image.height);if(!face)return;
+      faces.push(face);const {box}=face;
+      if(face.small)return;
+      const prefix=landmarks.length>1?`Лицо ${index+1}. `:'';
+      if(face.mouth>=.10)add('mouth',prefix+(face.mouth>=.28?'Открытый рот':'Приоткрытый рот'),'На кадре губы разомкнуты. Это бывает при речи или улыбке; одиночный кадр может менять впечатление о человеке. Сопоставьте с серией снимков.',index,box);
+      if(face.yaw!==null&&Math.abs(face.yaw)>=30)add('yaw',prefix+'Нефронтальный ракурс',`Оценочный поворот лица — ${Math.round(Math.abs(face.yaw))}°. Такой кадр меняет видимые пропорции; это не устанавливает неудачный выбор или намерение редакции.`,index,box);
+      if(face.pitch!==null&&Math.abs(face.pitch)>=28)add('pitch',prefix+'Выраженный наклон лица',`Оценочный наклон вверх или вниз — ${Math.round(Math.abs(face.pitch))}°. По одному фото нельзя разделить позу человека и положение камеры.`,index,box);
+      if(face.roll!==null&&Math.abs(face.roll)>=18)add('roll',prefix+'Наклон головы или камеры',`Линия лица наклонена примерно на ${Math.round(Math.abs(face.roll))}°. Проверьте другие кадры, прежде чем оценивать выбор ракурса.`,index,box);
+      const inner={x:box.x+box.width*.18,y:box.y+box.height*.22,width:box.width*.64,height:box.height*.62};
+      const lighting=lightMetrics(image,inner);face.light=lighting;
+      if(lighting.side_difference>55&&(lighting.shadow>.10||lighting.highlight>.10))add('face_light',prefix+'Неравномерное освещение лица','Яркость сторон лица заметно отличается, часть деталей близка к провалу в тени или пересвету. Причиной может быть свет на месте съёмки.',index,box);
+      if(lighting.shadow>.35&&lighting.detail<7)add('face_shadow',prefix+'Детали лица теряются в тени','В области лица много почти чёрных пикселей и мало различимых деталей. Это описание освещения, а не оценка внешности или состояния человека.',index,box);
+      if(lighting.highlight>.35&&lighting.detail<7)add('face_highlight',prefix+'Светлые детали лица теряются','В области лица много почти белых пикселей. Проверьте исходный файл и освещение сцены.',index,box);
+      if(box.x<.012||box.y<.012||box.x+box.width>.988||box.y+box.height>.988)add('edge',prefix+'Лицо у границы кадра','Часть лица близка к границе изображения. Без исходника нельзя установить, было ли фото обрезано и что осталось за рамкой.',index,box);
+    });
+    return {method:'photo-visible-features-1.0',face_status:faceStatus,signals,faces,light};
   }
-  function compareImages(publication, reference, sameFile = false) {
-    if (sameFile) return {kind: 'same_file', status: 'observation'};
-    const a = descriptor(publication, undefined, 24), b = descriptor(reference, undefined, 24);
-    const aspectDifference = Math.abs((publication.width / publication.height) / (reference.width / reference.height) - 1);
-    const whole = distance(a, b);
-    if (aspectDifference < .015 && whole.error < .018 && (whole.correlation > .985 || whole.error < .001)) {
-      return {kind: 'visual_copy', status: 'needs_review', metrics: whole};
-    }
-    if (a.deviation < 12 || b.deviation < 12) return {kind: 'inconclusive', status: 'insufficient_data', reason: 'low_detail'};
-    const aspect = publication.width / publication.height;
-    const maxWidth = Math.min(reference.width, reference.height * aspect);
-    const small = descriptor(publication, undefined, 10), candidates = [];
-    function consider(region, size, target) {
-      const metrics = distance(target, descriptor(reference, region, size));
-      const score = metrics.correlation - metrics.error * .7;
-      if (metrics.correlation > .75) candidates.push({region, metrics, score});
-    }
-    // Bounded search; it does not claim to match rotations, mirrors or arbitrary edits.
-    for (let scale = 1; scale >= .24; scale -= .04) {
-      const width = maxWidth * scale, height = width / aspect, step = Math.max(3, Math.round(width / 12));
-      const xs = [], ys = [];
-      for (let x = 0; x <= reference.width - width; x += step) xs.push(x);
-      for (let y = 0; y <= reference.height - height; y += step) ys.push(y);
-      xs.push(reference.width - width); ys.push(reference.height - height);
-      for (const x of xs) for (const y of ys) consider({x, y, width, height}, 10, small);
-    }
-    candidates.sort((x, y) => y.score - x.score);
-    const seeds = candidates.slice(0, 8), refined = [];
-    for (const seed of seeds) {
-      const r = seed.region;
-      for (let dw = -3; dw <= 3; dw++) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
-        const width = r.width + dw, height = width / aspect, x = r.x + dx, y = r.y + dy;
-        if (width < 12 || height < 12 || x < 0 || y < 0 || x + width > reference.width + .01 || y + height > reference.height + .01) continue;
-        const region = {x, y, width, height}, metrics = distance(a, descriptor(reference, region, 24));
-        refined.push({region, metrics, score: metrics.correlation - metrics.error * .7});
-      }
-    }
-    refined.sort((x, y) => y.score - x.score);
-    const best = refined[0];
-    if (best && best.metrics.correlation > .985 && best.metrics.error < .045) {
-      const {region: r} = best;
-      // Repeated/periodic patterns cannot identify a unique crop reliably.
-      const rival = refined.find(item => Math.hypot(item.region.x - r.x, item.region.y - r.y) > Math.min(r.width, r.height) * .4);
-      if (rival && best.score - rival.score < .012) return {kind: 'inconclusive', status: 'insufficient_data', reason: 'ambiguous_match'};
-      const region = {x: r.x / reference.width, y: r.y / reference.height, width: r.width / reference.width, height: r.height / reference.height};
-      const retained_area = region.width * region.height;
-      if (retained_area < .95) return {kind: 'crop_candidate', status: 'needs_review', region, retained_area, metrics: best.metrics};
-    }
-    return {kind: 'not_matched', status: 'insufficient_data'};
-  }
-  function captureDateNote(captured, published) {
-    if (!captured || !/^\d{4}-\d{2}-\d{2}$/.test(published || '')) return null;
-    const date = captured.slice(0, 10).replaceAll(':', '-');
-    for (const value of [date, published]) {
-      const parsed = Date.parse(value);
-      if (!Number.isFinite(parsed) || new Date(parsed).toISOString().slice(0, 10) !== value) return null;
-    }
-    const difference = Math.round((Date.parse(published) - Date.parse(date)) / 86400000);
-    return Number.isFinite(difference) ? {captured_date: date, publication_date: published, difference_days: difference} : null;
-  }
-  const api = {MAX_BYTES, MAX_PIXELS, headerInfo, captionCues, compareImages, captureDateNote};
-  root.PhotoContext = Object.freeze(api);
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  const api={MAX_BYTES,MAX_PIXELS,headerInfo,lightMetrics,faceMetrics,analyseVisual};
+  root.PhotoContext=Object.freeze(api);
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);

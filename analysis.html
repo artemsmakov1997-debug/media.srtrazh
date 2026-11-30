@@ -311,10 +311,10 @@
 <link rel="stylesheet" href="analysis-surfaces.css?v=shared-publication-ui-20261027">
 <script src="analysis-layout.js?v=visible-filters-20261024" defer></script>
 <link rel="stylesheet" href="publication-ui.css?v=20261027-1">
-<link rel="stylesheet" href="pro-analysis.css?v=20261122"><script src="pro-analysis.js?v=20261122" defer></script>
-<link rel="stylesheet" href="photo-context.css?v=20261128">
-<script src="photo-context-core.js?v=20261128" defer></script>
-<script src="photo-context.js?v=20261128" defer></script></head>
+<link rel="stylesheet" href="pro-analysis.css?v=20261130"><script src="pro-analysis.js?v=20261130" defer></script>
+<link rel="stylesheet" href="photo-context.css?v=20261130">
+<script src="photo-context-core.js?v=20261130" defer></script>
+<script src="photo-context.js?v=20261130" defer></script></head>
 <body>
 <header class="site-header">
   <div class="header-inner">
@@ -426,39 +426,14 @@
     </section>
   </section>
   <section id="photoPanel" class="section-panel pro-panel photo-panel" role="tabpanel" aria-labelledby="tab-photo" hidden>
-    <header class="section-head"><h2>Фото и контекст</h2><span class="photo-badge">Локальный пилот</span></header>
-    <p class="photo-intro">Проверьте подпись к фото и сравните его с другим кадром. Если найдётся общая область, система покажет возможное кадрирование.</p>
-    <p class="photo-scope">Содержание кадра, эмоции людей и намерения редакции автоматически не определяются. Фото остаются на вашем устройстве. Результат не влияет на рейтинг СМИ.</p>
-    <noscript><p class="error">Для проверки фото включите JavaScript в браузере.</p></noscript>
-    <form id="photoForm" autocomplete="off">
-      <div class="photo-upload-grid">
-        <div class="photo-upload-card">
-          <div class="photo-upload-heading"><label for="photoFile">Фото из публикации</label></div>
-          <input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photoFileHint" required>
-          <p id="photoFileHint" class="photo-hint">JPEG, PNG или WebP · до 12 МБ и 24 мегапикселей.</p>
-          <figure id="photoPublicationPreview" class="photo-preview" hidden><img alt="Загруженное фото из публикации"><figcaption></figcaption></figure>
-          <p id="photoPublicationError" class="error" role="alert" hidden></p>
-        </div>
-        <div class="photo-upload-card">
-          <div class="photo-upload-heading"><label for="photoReference">Фото для сравнения — необязательно</label><button id="photoRemoveReference" class="photo-text-button" type="button" hidden>Убрать</button></div>
-          <input id="photoReference" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photoReferenceHint">
-          <p id="photoReferenceHint" class="photo-hint">Добавьте исходник или другой снимок того же события.</p>
-          <figure id="photoReferencePreview" class="photo-preview" hidden><div class="photo-reference-image"><img alt="Загруженное фото для сравнения"><div class="photo-crop-box" hidden aria-hidden="true"></div></div><figcaption></figcaption></figure>
-          <p id="photoReferenceError" class="error" role="alert" hidden></p>
-        </div>
-      </div>
-      <div class="photo-caption-field"><label for="photoCaption">Подпись и текст публикации — необязательно</label><textarea id="photoCaption" maxlength="20000" rows="5" placeholder="Вставьте подпись к фото и текст, который его сопровождает…" aria-describedby="photoCaptionHint"></textarea><p id="photoCaptionHint" class="photo-hint">До 20 000 символов. Текст внутри картинки нужно вставить сюда отдельно.</p></div>
-      <details class="photo-context-fields"><summary>Добавить сведения о публикации</summary><div class="photo-context-grid"><div><label for="photoSource">Ссылка на публикацию — необязательно</label><input id="photoSource" type="url" maxlength="2048" placeholder="https://…" aria-describedby="photoSourceHint"><p id="photoSourceHint" class="photo-hint">Сохраняется в отчёте. Страница по ссылке не загружается.</p></div><div><label for="photoPublished">Дата публикации — если известна</label><input id="photoPublished" type="date"></div></div></details>
-      <div class="photo-actions"><button id="photoSubmit" class="button" type="submit">Проверить фото и подпись</button><button id="photoReset" class="button secondary" type="reset">Очистить</button><span id="photoState" role="status" aria-live="polite"></span></div>
-      <p id="photoError" class="error" role="alert" hidden></p>
-    </form>
-    <section id="photoResult" class="photo-result" aria-labelledby="photoResultTitle" hidden>
-      <header class="section-head"><h2 id="photoResultTitle" tabindex="-1">Результат проверки</h2><button id="photoDownload" class="pro-button" type="button">Скачать отчёт JSON</button></header>
-      <div id="photoFacts" class="photo-facts"></div>
-      <article id="photoComparison" class="photo-evidence-card"></article>
-      <section class="photo-caption-result" aria-labelledby="photoCaptionTitle"><h3 id="photoCaptionTitle">Признаки в подписи</h3><p id="photoCaptionStatus" class="muted"></p><div id="photoCaptionEvidence" class="photo-caption-evidence" hidden></div><div id="photoCueNote" class="photo-cue-note" role="status" aria-live="polite" hidden></div><div id="photoCaptionFindings"></div></section>
-      <section class="photo-review" aria-labelledby="photoReviewTitle"><h3 id="photoReviewTitle">Что проверить по источнику</h3><ul><li>Совпадают ли событие, место и дата съёмки с описанием публикации?</li><li>Что видно на других кадрах той же серии? Меняют ли они впечатление от выбранного фото?</li><li>Что осталось за границами кадра и сопоставимы ли ракурсы сравниваемых снимков?</li><li>Подтверждаются ли подпись и заявления об обработке первоисточником?</li></ul><div id="photoSourceLink"></div></section>
-      <p class="photo-limitations">Найденные признаки требуют проверки; они не доказывают манипуляцию, намерение автора или ложность фактов. Отсутствие признаков не подтверждает нейтральность или подлинность фото. Метаданные могут отсутствовать или быть изменены.</p>
+    <button id="photoUpload" class="pro-button photo-upload" type="button">Загрузите фото</button>
+    <input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Выберите фото для анализа">
+    <p id="photoState" role="status" aria-live="polite"></p>
+    <p id="photoError" class="error" role="alert" hidden></p>
+    <figure id="photoPreview" class="photo-preview" hidden><div class="photo-image-wrap"><img id="photoImage" alt="Загруженное фото для анализа"><div id="photoOverlay" aria-hidden="true"></div></div></figure>
+    <section id="photoResult" class="photo-result" aria-label="Наблюдения по фото" hidden>
+      <div id="photoFindings"></div>
+      <p class="photo-limitations">Особенности кадра требуют проверки и не доказывают манипуляцию или намерение редакции. Фото обрабатывается на вашем устройстве.</p>
     </section>
   </section>
 </main>

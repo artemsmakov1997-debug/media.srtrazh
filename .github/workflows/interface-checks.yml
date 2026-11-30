@@ -26,6 +26,8 @@ jobs:
         run: python3 -m unittest discover -s tests -q
       - name: Prepare verified browser runtime
         run: python3 -m media_strazh prepare-browser
+      - name: Prepare verified local photo model
+        run: python3 -m media_strazh prepare-photo
       - name: Install browser test tools
         run: |
           python3 -m pip install playwright==1.62.0
