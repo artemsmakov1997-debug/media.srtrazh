@@ -214,8 +214,8 @@ def substantive_revision(before, after):
     a, b = [item["key"] for item in old], [item["key"] for item in new]
     if a == b:
         # Inflection can reverse the agent/patient even when entity aliases match.
-        nominative = re.compile(r"\b(?:Россия|Украина|Германия|Франция|Британия|Москва|Киев|Харьков)\b")
-        if not re.search(r"\b(?:РФ|ФРГ)\b", before + " " + after) and set(nominative.findall(before)) != set(nominative.findall(after)):
+        nominative = re.compile(r"\b(?:Россия|Украина|Германия|Франция|Британия|Москва|Киев|Харьков)\b", re.I)
+        if not re.search(r"\b(?:РФ|ФРГ)\b", before + " " + after, re.I) and {v.casefold() for v in nominative.findall(before)} != {v.casefold() for v in nominative.findall(after)}:
             reason = {"id": "participants", "label": "Изменена роль участника", "explanation": "Изменились формы названий участников; проверьте, кто совершает действие и на кого оно направлено."}
             return _revision_result(before, after, [(0, len(before))], [(0, len(after))], [reason], 1, 0)
         return None
