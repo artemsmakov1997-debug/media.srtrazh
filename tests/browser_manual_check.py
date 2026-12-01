@@ -607,7 +607,7 @@ def inline_touch_and_overlap(browser, base, errors, requests):
         page = context.new_page()
         observe(page)
         script = "self.onmessage = event => self.postMessage({id:event.data.id,type:'result',result:" + json.dumps(result) + "});"
-        page.route("**/manual-worker.js", lambda route: route.fulfill(body=script, content_type="application/javascript"))
+        page.route("**/manual-worker.js*", lambda route: route.fulfill(body=script, content_type="application/javascript"))
         page.goto(base + "/analysis.html")
         page.locator('[data-mode="manual"]').click()
         page.locator("#manualText").fill(document["text"])
@@ -1185,6 +1185,8 @@ def main():
             literature_rhetoric_ui(browser, base, site, errors, requests)
             contextual_analysis_ui(browser, base, site, errors, requests)
             new_media_filters_ui(browser, base, site, errors, requests)
+            from browser_newspeak_check import newspeak_ui
+            newspeak_ui(browser, base, site)
             from browser_pro_check import pro_ui
             pro_ui(browser, base, site)
             from browser_photo_context_check import photo_ui

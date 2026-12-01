@@ -108,3 +108,32 @@ class ProTests(unittest.TestCase):
   v=pro_snapshot(self)['history'][0]['versions'][0]
   self.assertNotIn('Forwarded', ''.join(x['text'] for x in v['after']))
   self.assertIn('завершении',''.join(x['text'] for x in v['after']))
+
+ def test_tax_policy_compares_indirect_and_direct_descriptions(self):
+  self.add(1,'tass','Правительство России объявило налоговую донастройку')
+  self.add(2,'ria','Правительство России объявило о повышении налогов')
+  report=pro_snapshot(self)
+  self.assertEqual(len(report['stories']),1)
+  story=report['stories'][0]
+  self.assertEqual(story['topic'],'Налоги и социальная политика')
+  self.assertIn('economic_language',{axis['id'] for axis in story['comparison']})
+
+ def test_clarification_change_and_saved_version_observation(self):
+  self.add(1,'tass','Сообщение о пожаре',time='2026-12-01T10:00:00+00:00')
+  self.db.execute("UPDATE revisions SET text='Обстоятельства происшествия уточняются.' WHERE id=1")
+  self.add(2,'tass','Сообщение о пожаре',time='2026-12-01T11:00:00+00:00',article=1)
+  self.db.execute("UPDATE revisions SET text='Причина пожара — короткое замыкание в проводке.' WHERE id=2")
+  item=pro_snapshot(self)['history'][0]
+  self.assertEqual(item['follow_up']['status'],'details_added')
+  self.assertTrue(item['follow_up']['saved_versions_only'])
+  self.assertEqual(item['versions'][0]['significance']['reasons'][0]['id'],'clarification')
+  self.assertNotIn('revision_id',item)
+
+ def test_unresolved_promise_is_only_a_saved_version_observation(self):
+  self.add(1,'tass','Сообщение о пожаре',time='2026-12-01T10:00:00+00:00')
+  self.db.execute("UPDATE revisions SET text='Обстоятельства уточняются. Движение ограничено на 2 полосах.' WHERE id=1")
+  self.add(2,'tass','Сообщение о пожаре',time='2026-12-01T11:00:00+00:00',article=1)
+  self.db.execute("UPDATE revisions SET text='Обстоятельства уточняются. Движение ограничено на 3 полосах.' WHERE id=2")
+  item=pro_snapshot(self)['history'][0]
+  self.assertEqual(item['follow_up']['status'],'not_observed')
+  self.assertFalse(item['follow_up']['truth_checked'])

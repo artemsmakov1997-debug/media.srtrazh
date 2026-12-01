@@ -47,6 +47,7 @@ def pro_ui(browser,base,site):
             {'topic':'Права и свободы','title':'Общий заголовок сюжета','comparison':[{'id':'human_impact','label':'Последствия для людей','items':[{'source':'Редакция 0','accent':'Последствия для людей','evidence':{'field':'title','quote':'закроют две полосы'}}]}],'items':items},
             {'topic':'Международные переговоры','title':'Другой сюжет','items':items[:2]}],
             'history':[{'source':'Редакция','url':'https://tass.ru/test','versions':[{'before':[{'text':'все полосы','changed':True}],'after':[{'text':'две полосы','changed':True}],'before_at':'2026-11-19T10:00:00Z','after_at':'2026-11-19T11:00:00Z','kind':'title','title':'Закроют две полосы','significance':{'kind':'content','reasons':[{'label':'Масштаб утверждения','explanation':'Все заменили на часть.'}]} }]}]}
+        fixture['history'][0]['follow_up']={'status':'details_added','saved_versions_only':True,'truth_checked':False,'first_at':'2026-11-19T10:00:00Z','observed_at':'2026-11-19T11:00:00Z'}
         fixture['history'][0]['versions'].append({'kind':'title','title':'Корректура не должна быть показана','before':[{'text':'прием','changed':True}],'after':[{'text':'приём','changed':True}],'significance':{'kind':'editorial'}})
         page.route('**/data/pro.json',lambda route:route.fulfill(json=fixture))
         page.goto(base+'/analysis/#stories');page.reload()
@@ -103,6 +104,8 @@ def pro_ui(browser,base,site):
         assert page.locator('#historyPanel .section-head').count()==0
         page.locator('[data-mode=history]').click();assert page.locator('.pro-version del').inner_text()=='все полосы';assert page.locator('.pro-version ins').inner_text()=='две полосы';assert 'МСК' in page.locator('.pro-revision').inner_text()
         assert page.locator('.pro-revision .pro-diff').count()==1
+        assert 'распознано новое уточнение' in page.locator('.pro-follow-up').inner_text()
+        assert 'Достоверность сообщения не проверялась' in page.locator('.pro-follow-up').inner_text()
         assert 'Масштаб утверждения' in page.locator('.pro-revision-reasons').inner_text()
         assert 'Корректура не должна' not in page.locator('#historyContent').inner_text()
         page.locator('.pro-history-policy summary').click()

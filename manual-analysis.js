@@ -239,7 +239,7 @@
 
   function getWorker() {
     if (!worker) {
-      worker = new Worker('manual-worker.js');
+      worker = new Worker('manual-worker.js?v=20261201-newspeak');
       const created = worker;
       worker.addEventListener('message', event => {
         const message = event.data;

@@ -38,7 +38,7 @@ jobs:
         run: |
           python3 - <<'PYCODE'
           import subprocess, sys
-          for script in ('browser_photo_context_check.py', 'browser_about_features_check.py', 'browser_about_section_films_check.py', 'browser_rating_check.py'):
+          for script in ('browser_newspeak_check.py', 'browser_photo_context_check.py', 'browser_about_features_check.py', 'browser_about_section_films_check.py', 'browser_rating_check.py'):
               result = subprocess.run([sys.executable, '-u', 'tests/' + script, '--site', '/tmp/browser-site'],
                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
               print(result.stdout, end='', flush=True)
@@ -70,6 +70,7 @@ jobs:
             /tmp/about-section-films-checks
             /tmp/pro-layout-checks
             /tmp/photo-context-checks
+            /tmp/newspeak-ui-checks
             /tmp/analysis-layout-checks
             /tmp/media-strazh-rating-checks
             /tmp/media-strazh-archive-checks

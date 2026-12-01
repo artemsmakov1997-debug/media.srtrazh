@@ -188,14 +188,14 @@ def rating_ui(browser, base, site, errors, requests):
             assert categories.is_visible()==(not mobile)
             if not mobile:
                 buttons=categories.locator('button')
-                assert buttons.count()==3
+                assert buttons.count()==2
                 assert buttons.nth(0).inner_text()=='СМИ'
                 assert buttons.nth(0).get_attribute('aria-pressed')=='true'
                 assert buttons.nth(0).is_enabled()
-                for button in (buttons.nth(1),buttons.nth(2)):
+                for button in (buttons.nth(1),):
                     assert button.is_disabled() and 'Скоро в версии PRO' in button.inner_text()
-                assert buttons.nth(1).locator('span').inner_text()=='Блогеры'
-                assert buttons.nth(2).locator('span').inner_text()=='Каналы'
+                assert buttons.nth(1).locator('span').inner_text()=='Блоги'
+                assert 'Каналы' not in categories.inner_text()
                 assert 'Рейтинг за последние 24 часа' not in page.locator('.rating-header').inner_text()
                 before=page.locator('#mediaGrid .media-card').evaluate_all('els=>els.map(el=>el.dataset.publisher)')
                 buttons.nth(0).click()

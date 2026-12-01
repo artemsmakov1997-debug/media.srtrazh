@@ -7,8 +7,9 @@ from difflib import SequenceMatcher
 from decimal import Decimal, localcontext
 import re
 import unicodedata
+from .newspeak import clarification_delta, framing_cues
 
-VERSION = "meaning-evidence-1.0"
+VERSION = "meaning-evidence-1.1"
 WORD = re.compile(r"\d+(?:[.,]\d+)?|[^\W\d_]+", re.UNICODE)
 STOP = set("и в во на по за от к с со из для при у о об а но или это как что который также после перед через будет будут еще уже сегодня вчера новый новые этого сообщили заявил назвал самыми самые странами страны мире мира новость новости".split())
 ALIASES = {
@@ -57,7 +58,8 @@ def _proper_token(item, text):
     if word_key(raw) in {"москв", "киев", "вашингтон", "париж", "брюссел", "берлин", "трамп", "путин", "зеленск", "макрон", "мерц"}: return True
     prefix = text[:item["start"]].rstrip(' \t\n«»"“”')
     return bool(prefix) and prefix[-1] not in '.!?:'
-EVENT_ALIASES = ((r"^(?:поддерж|одобр)", "поддержка"), (r"^(?:санкци|ограничительн)", "санкции"),
+EVENT_ALIASES = ((r"^налог", "налоги"), (r"^тариф", "тарифы"),
+                 (r"^(?:поддерж|одобр)", "поддержка"), (r"^(?:санкци|ограничительн)", "санкции"),
                  (r"^(?:удар|обстрел|атак)", "атака"), (r"^(?:переговор|обсуждени)", "переговоры"))
 
 
@@ -80,6 +82,7 @@ def event_words(text):
 # IDs represent a communicative focus, not a manipulation technique.
 FRAMES = (
     ("human_impact", "Последствия для людей", 100, r"\b(?:погиб\w*|ранен\w*|жертв\w*|пострада\w*|эвакуир\w*|без\s+(?:света|воды|тепла|электричества)|лишил\w*\s+жилья)\b", "Подчёркнуты последствия события для людей."),
+    ("economic_direct", "Прямое описание экономических последствий", 91, r"\b(?:повышен\w*\s+(?:налог\w*|тариф\w*)|налог\w*\s+(?:выраст\w*|повыс\w*)|дефицит\w*\s+(?:товар\w*|продукт\w*)|сокращен\w*\s+(?:постав\w*|рабоч\w*\s+мест\w*))\b", "Последствия описаны прямо: изменение нагрузки, наличие товаров, поставки или рабочие места."),
     ("economic_impact", "Экономические последствия", 90, r"\b(?:подорож\w*|убыт\w*|потер\w*\s+доход\w*|удар\w*\s+по\s+(?:экономик\w*|бюджет\w*|кошельк\w*)|сокращени\w*\s+выплат\w*|рост\w*\s+цен\w*)\b", "В центре внимания — экономические последствия решения или события."),
     ("responsibility", "Ответственность и обвинение", 85, r"\b(?:обвини\w*|винов\w*|ответственност\w*|нес[её]т\s+ответ\w*|возложил\w*\s+вину)\b", "Акцент сделан на том, кому приписывают ответственность. Проверьте, кто высказывает обвинение."),
     ("justification", "Обоснование решения", 80, r"\b(?:из-за|вследствие|ответом\s+на|в\s+ответ\s+на|для\s+защиты|в\s+целях|обоснова\w*|необходим\w*\s+для|оправда\w*\s+(?:решени\w*|мер\w*))\b", "Подчёркнуты причина, цель или обоснование решения; это не подтверждает их истинность."),
@@ -132,6 +135,10 @@ def framing_profile(title, text=""):
             accents.append({"id": key, "label": label, "explanation": explanation,
                             "priority": priority + (200 if field == "title" else 0) + (65 if match.start() < len(content) / 3 else 0),
                             "evidence": {"field": field, "start": start, "end": end, "quote": content[start:end]}})
+    for accent in framing_cues(title,text):
+        field=accent['evidence']['field'];content=title[:300] if field=='title' else text[:2500]
+        accent['priority']+=(200 if field=='title' else 0)+(65 if accent['evidence']['start']<len(content)/3 else 0)
+        accents.append(accent)
     accents.sort(key=lambda item: item["priority"], reverse=True)
     unique = []
     for accent in accents:
@@ -228,6 +235,10 @@ def substantive_revision(before, after):
                 [(left["start"], left["end"]) for left, _ in roles],
                 [(right["start"], right["end"]) for _, right in roles], [reason], 1, 0)
         return None
+    clarification=clarification_delta(before,after)
+    if clarification:
+        reason={"id":"clarification","label":"Добавлено содержательное уточнение", "explanation":"После формулировки об уточнении в новой версии появились новые сведения о причине или последствиях. Достоверность и связь сведений требуют проверки."}
+        return _revision_result(before,after,[clarification['before_span']],[clarification['after_span']],[reason],1,0)
     prefix = 0
     while prefix < min(len(a), len(b)) and a[prefix] == b[prefix]: prefix += 1
     suffix = 0
