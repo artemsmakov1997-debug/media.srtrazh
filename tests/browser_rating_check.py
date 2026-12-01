@@ -197,9 +197,10 @@ def rating_ui(browser, base, site, errors, requests):
                 assert buttons.nth(1).locator('span').inner_text()=='Блогеры'
                 assert buttons.nth(2).locator('span').inner_text()=='Каналы'
                 assert 'Рейтинг за последние 24 часа' not in page.locator('.rating-header').inner_text()
-                before=page.locator('#mediaGrid').inner_text()
+                before=page.locator('#mediaGrid .media-card').evaluate_all('els=>els.map(el=>el.dataset.publisher)')
                 buttons.nth(0).click()
-                assert page.locator('#mediaGrid').inner_text()==before
+                assert page.locator('#mediaGrid .media-card').evaluate_all('els=>els.map(el=>el.dataset.publisher)')==before
+                assert buttons.nth(0).get_attribute('aria-pressed')=='true'
                 assert page.locator('.pro-gateway-dialog:visible').count()==0
             example = page.locator('#heroExampleText')
             assert example.get_attribute('data-example-total') == '10'
