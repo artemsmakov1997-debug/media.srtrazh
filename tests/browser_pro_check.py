@@ -19,8 +19,10 @@ def pro_ui(browser,base,site):
             page.locator('[data-mode='+mode+']').click()
             assert page.locator('#'+mode+'Panel').is_visible()
             guide=page.locator('#'+mode+'Panel > .pro-guide')
-            assert guide.is_visible() and guide.locator('h2').inner_text()
-            assert guide.locator('p').count()==2
+            assert guide.is_visible() and guide.locator('p').inner_text()
+            assert guide.locator('p').count()==1
+            assert guide.locator('h1,h2,h3,h4,.pro-guide-label,.pro-guide-note').count()==0
+            assert guide.locator('p').evaluate('el=>el.offsetHeight/parseFloat(getComputedStyle(el).lineHeight)<=3.05')
             assert guide.evaluate('el=>el===el.parentElement.firstElementChild')
             assert guide.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
             assert sum(page.locator('#'+name+'Panel').is_visible() for name in ('stories','history','automatic','manual','photo'))==1
