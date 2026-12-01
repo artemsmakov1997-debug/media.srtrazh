@@ -260,19 +260,30 @@ def follow_up_observation(versions):
         if row['extractor_version']!=current['extractor_version']:break
         segment.append(row)
     segment.reverse()
-    first=next((row for row in segment[:-1] if PROMISE.search(row['text'] or '')),None)
-    if first is None:return None
-    delta=clarification_delta(first['text'] or '',current['text'] or '')
+    first_index=next((index for index,row in enumerate(segment[:-1]) if PROMISE.search(row['text'] or '')),None)
+    if first_index is None:return None
+    first=segment[first_index]
     try:
         start=datetime.fromisoformat(first['retrieved_at'].replace('Z','+00:00'))
         end=datetime.fromisoformat(current['retrieved_at'].replace('Z','+00:00'))
         gap=(end-start).total_seconds()
     except (ValueError,TypeError,OverflowError):return None
     if gap<0:return None
+    delta=None;observed_at=current['retrieved_at']
+    # Inspect intermediate snapshots too: a detail may later have been removed.
+    for row in segment[first_index+1:]:
+        candidate=clarification_delta(first['text'] or '',row['text'] or '')
+        if not candidate:continue
+        try:observed=datetime.fromisoformat(row['retrieved_at'].replace('Z','+00:00'))
+        except (ValueError,TypeError,OverflowError):continue
+        try:
+            if not start<=observed<=end:continue
+        except TypeError:continue
+        delta=candidate;observed_at=row['retrieved_at'];break
     if delta:status='details_added'
     elif gap>=1800 and PROMISE.search(current['text'] or ''):status='not_observed'
     else:return None
-    return {'status':status,'first_at':first['retrieved_at'],'observed_at':current['retrieved_at'],
+    return {'status':status,'first_at':first['retrieved_at'],'observed_at':observed_at,
             'saved_versions_only':True,'truth_checked':False,
             'promise_quote':PROMISE.search(first['text'])[0],
             'detail_quote':delta['detail_quote'] if delta else None}

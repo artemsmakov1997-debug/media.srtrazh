@@ -207,6 +207,14 @@ class ClarificationTests(unittest.TestCase):
         self.assertIsNone(follow_up_observation([first]))
         self.assertIsNone(follow_up_observation([first,self.row('Причина: замыкание.','2026-12-01T11:00:00+00:00','v2')]))
 
+    def test_intermediate_clarification_is_not_lost_when_later_removed(self):
+        first=self.row('Обстоятельства происшествия уточняются.','2026-12-01T10:00:00+00:00')
+        middle=self.row('Причина пожара — замыкание проводки.','2026-12-01T10:10:00+00:00')
+        current=self.row('Обстоятельства происшествия уточняются.','2026-12-01T11:00:00+00:00')
+        observation=follow_up_observation([first,middle,current])
+        self.assertEqual(observation['status'],'details_added')
+        self.assertEqual(observation['observed_at'],middle['retrieved_at'])
+
     def test_follow_up_is_limited_to_saved_versions_and_real_timestamps(self):
         first=self.row('Обстоятельства происшествия уточняются.','2026-12-01T10:00:00+00:00')
         resolved=follow_up_observation([first,self.row('Причина пожара — замыкание проводки.','2026-12-01T10:10:00+00:00')])
