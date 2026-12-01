@@ -41,7 +41,11 @@ def photo_ui(browser, base):
             page.on('pageerror', lambda error: errors.append(str(error)))
             page.on('request', lambda req: requests.append((req.method, req.url)))
             page.goto(base+'/analysis/#photo'); page.evaluate('document.fonts.ready')
-            assert page.locator('#photoPanel').inner_text().strip() == 'Загрузите фото'
+            assert page.locator('#tab-photo').inner_text()=='Анализ фото'
+            assert page.locator('#photoPanel > .pro-guide').is_visible()
+            frame=page.locator('.photo-upload-frame')
+            assert frame.inner_text().strip()=='Загрузите фото'
+            assert frame.evaluate('el=>{const r=el.getBoundingClientRect(),b=el.querySelector("button").getBoundingClientRect();return Math.abs((r.left+r.right-b.left-b.right)/2)<2&&Math.abs((r.top+r.bottom-b.top-b.bottom)/2)<2}')
             assert page.locator('#photoPanel textarea, #photoReference, #photoSubmit').count() == 0
             assert not any('/face_mesh/' in url for _,url in requests), 'Model must be lazy'
             with page.expect_file_chooser() as picker:

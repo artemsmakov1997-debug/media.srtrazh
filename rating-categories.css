@@ -1,0 +1,18 @@
+/* Desktop category choice: only the existing media rating is available. */
+.rating-categories{display:none}
+@media(min-width:768px){
+ .current-rating-section .rating-header{gap:20px;align-items:center}
+ .rating-categories{display:flex;align-items:stretch;gap:6px;padding:5px;border:1px solid #304554;border-radius:13px;background:#0b1520;min-width:0}
+ .rating-category{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:92px;min-height:60px;padding:10px 18px;border:1px solid transparent;border-radius:9px;background:transparent;color:#bfceda;font:600 14px/1.3 Inter,sans-serif;letter-spacing:0;text-transform:none;box-shadow:none;text-shadow:none}
+ .rating-category.is-current{border-color:#2d99af;background:#10313e;color:#a5eff8;cursor:default}
+ .rating-category:disabled{min-width:154px;color:#afbfcb;opacity:1;cursor:not-allowed}
+ .rating-category small{display:block;color:#a8b7c6;font:500 12px/1.35 Inter,sans-serif;white-space:nowrap}
+ .rating-category small b{color:#dfc184;font-weight:700}
+ .rating-category:focus-visible{outline:2px solid #81e3f0;outline-offset:3px}
+}
+@media(min-width:768px) and (max-width:1023px){
+ .rating-categories{gap:4px}
+ .rating-category{min-width:70px;padding-inline:12px}
+ .rating-category:disabled{min-width:142px}
+ .current-rating-section .rating-header{gap:12px}
+}
