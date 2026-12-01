@@ -311,7 +311,7 @@
 <link rel="stylesheet" href="analysis-surfaces.css?v=shared-publication-ui-20261027">
 <script src="analysis-layout.js?v=visible-filters-20261024" defer></script>
 <link rel="stylesheet" href="publication-ui.css?v=20261027-1">
-<link rel="stylesheet" href="pro-analysis.css?v=20261201"><script src="pro-analysis.js?v=20261130" defer></script>
+<link rel="stylesheet" href="pro-analysis.css?v=20261201-compact"><script src="pro-analysis.js?v=20261130" defer></script>
 <link rel="stylesheet" href="photo-context.css?v=20261201">
 <script src="photo-context-core.js?v=20261130" defer></script>
 <script src="photo-context.js?v=20261130" defer></script></head>
@@ -331,28 +331,13 @@
 <button id="tab-photo" class="mode-card" type="button" role="tab" data-mode="photo" aria-controls="photoPanel" aria-selected="false" aria-pressed="false"><strong>Анализ фото</strong></button>
 </div>
 <section id="storiesPanel" class="section-panel pro-panel" role="tabpanel" aria-labelledby="tab-stories" hidden>
-    <aside class="pro-guide" aria-labelledby="storiesGuideTitle">
-      <span class="pro-guide-label">О разделе · Сравнение публикаций</span>
-      <h2 id="storiesGuideTitle">Как СМИ расставляют акценты</h2>
-      <p>Сопоставляет публикации разных СМИ об одном событии: какие последствия подчёркивают, кому приписывают ответственность и чем обосновывают решения. В карточках показаны ключевые акценты. «Подробнее» открывает доступный текст и пояснения, «Показать все» — остальные публикации сюжета.</p>
-      <p class="pro-guide-note">Подборка строится автоматически. Совпадение события и интерпретацию акцентов нужно проверить по источникам.</p>
-    </aside>
+    <aside class="pro-guide" aria-label="Краткое описание раздела"><p>Сравнивайте смысловые акценты разных СМИ в публикациях об одном событии.</p></aside>
 <div id="storiesContent" aria-live="polite"><p>Загрузка данных…</p></div></section>
 <section id="historyPanel" class="section-panel pro-panel" role="tabpanel" aria-labelledby="tab-history" hidden>
-    <aside class="pro-guide" aria-labelledby="historyGuideTitle">
-      <span class="pro-guide-label">О разделе · История правок</span>
-      <h2 id="historyGuideTitle">Какие изменения меняют содержание</h2>
-      <p>Показывает сохранённые версии публикаций «Было / Стало» и выделяет содержательные изменения: числа, участников, отрицание, степень уверенности, источник или результат события. Очевидная корректура и оформление отсеиваются. Выберите издание и тип правки, чтобы сузить список.</p>
-      <p class="pro-guide-note">Время версии — момент её фиксации сборщиком, а не точное время редактирования. Причины действий редакции не устанавливаются.</p>
-    </aside>
+    <aside class="pro-guide" aria-label="Краткое описание раздела"><p>Смотрите содержательные правки публикаций и время фиксации каждой версии.</p></aside>
 <div id="historyContent" aria-live="polite"><p>Загрузка данных…</p></div></section>
   <section id="automaticPanel" role="tabpanel" aria-labelledby="tab-automatic" class="section-panel" aria-label="Автоматический анализ">
-    <aside class="pro-guide" aria-labelledby="automaticGuideTitle">
-      <span class="pro-guide-label">О разделе · Автоматический анализ</span>
-      <h2 id="automaticGuideTitle">Признаки в собранных публикациях</h2>
-      <p>Показывает результаты проверки публикаций с сайтов и из Telegram-каналов СМИ. Выберите издание, площадку и маркер. Кнопка «Подробнее» откроет сохранённый фрагмент с подсветкой: наведите курсор или нажмите на выделение, чтобы прочитать пояснение.</p>
-      <p class="pro-guide-note">Охват публикаций ограничен. Найденный признак требует проверки и сам по себе не доказывает манипуляцию или ложность фактов.</p>
-    </aside>
+    <aside class="pro-guide" aria-label="Краткое описание раздела"><p>Система ищет признаки манипуляций в публикациях СМИ и объясняет найденные маркеры.</p></aside>
 
     <div id="filterPanel" class="analysis-filter" role="group" aria-label="Параметры отбора публикаций">
     <div class="controls" id="controls">
@@ -413,12 +398,7 @@
   </section>
 
   <section id="manualPanel" role="tabpanel" aria-labelledby="tab-manual" class="section-panel manual" aria-label="Самостоятельная проверка" hidden>
-    <aside class="pro-guide" aria-labelledby="manualGuideTitle">
-      <span class="pro-guide-label">О разделе · Самостоятельная проверка</span>
-      <h2 id="manualGuideTitle">Проверьте свой текст</h2>
-      <p>Вставьте текст публикации и при необходимости заголовок, затем нажмите «Проанализировать». Система выделит формулировки, совпавшие с правилами анализа. Наведите курсор или нажмите на выделенный фрагмент, чтобы увидеть комментарий.</p>
-      <p class="pro-guide-note">Текст обрабатывается в вашем браузере. Найденные признаки требуют проверки; отсутствие совпадений не означает нейтральность текста.</p>
-    </aside>
+    <aside class="pro-guide" aria-label="Краткое описание раздела"><p>Вставьте свой текст: система выделит подозрительные формулировки и пояснит их.</p></aside>
 
     <noscript><p class="error">Для ручного анализа включите JavaScript в браузере.</p></noscript>
     <form id="manualForm" class="manual-form" autocomplete="off">
@@ -454,12 +434,7 @@
     </section>
   </section>
   <section id="photoPanel" class="section-panel pro-panel photo-panel" role="tabpanel" aria-labelledby="tab-photo" hidden>
-    <aside class="pro-guide" aria-labelledby="photoGuideTitle">
-      <span class="pro-guide-label">О разделе · Анализ фото</span>
-      <h2 id="photoGuideTitle">Ракурс, мимический момент и освещение</h2>
-      <p>Загрузите фото — проверка запустится автоматически. Система ищет открытый рот, выраженный поворот или наклон лица, глубокие тени и пересветы. После обработки появятся фото с отметками и пояснения наблюдений.</p>
-      <p class="pro-guide-note">Фото обрабатывается на вашем устройстве. Особенности одного кадра не доказывают намеренную манипуляцию; для оценки выбора снимка нужны другие кадры и контекст публикации.</p>
-    </aside>
+    <aside class="pro-guide" aria-label="Краткое описание раздела"><p>Проверяйте ракурс, положение губ и освещение на загруженном фото.</p></aside>
 
     <div class="photo-upload-frame" role="group" aria-label="Загрузка фото для анализа">
       <button id="photoUpload" class="pro-button photo-upload" type="button">Загрузите фото</button>
