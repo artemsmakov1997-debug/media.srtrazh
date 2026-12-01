@@ -40,6 +40,7 @@ import test_discourse_expansion
 import test_political_vocabulary
 import test_political_framing
 import test_collective_accusations
+import test_newspeak_context
 
 
 def select_analysis_filter(page, selector, value):
@@ -62,7 +63,7 @@ def examples():
         cases.append(case)
         return case["result"]
 
-    modules = (test_analysis, test_rhetoric, test_expanded_rhetoric, test_contextual_rhetoric, test_latest_media_rhetoric, test_quantitative_cues, test_event_terminology, test_territory_terminology, test_oct15_rhetoric, test_hostile_rhetoric, test_context_precision, test_historical_juxtaposition, test_person_labels, test_comparative_framing, test_literature_rhetoric, test_numeric_consistency, test_discourse_expansion, test_political_vocabulary, test_political_framing, test_collective_accusations)
+    modules = (test_analysis, test_rhetoric, test_expanded_rhetoric, test_contextual_rhetoric, test_latest_media_rhetoric, test_quantitative_cues, test_event_terminology, test_territory_terminology, test_oct15_rhetoric, test_hostile_rhetoric, test_context_precision, test_historical_juxtaposition, test_person_labels, test_comparative_framing, test_literature_rhetoric, test_numeric_consistency, test_discourse_expansion, test_political_vocabulary, test_political_framing, test_collective_accusations, test_newspeak_context)
     originals = [module.analyze for module in modules]
     for module in modules:
         module.analyze = capture
@@ -87,6 +88,7 @@ def examples():
         unittest.defaultTestLoader.loadTestsFromTestCase(test_political_vocabulary.PoliticalVocabularyTests),
         unittest.defaultTestLoader.loadTestsFromTestCase(test_political_framing.PoliticalFramingTests),
         unittest.defaultTestLoader.loadTestsFromTestCase(test_collective_accusations.CollectiveAccusationTests),
+        unittest.defaultTestLoader.loadTestsFromTestCase(test_newspeak_context.NewspeakContextTests),
     ])
     try:
         output = io.StringIO()
