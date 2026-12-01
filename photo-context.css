@@ -32,3 +32,8 @@
  .photo-image-wrap{width:min(100%,calc(360px * var(--photo-ratio,1)))}
  .photo-evidence-card{padding:14px}
 }
+
+.photo-upload-frame{display:grid;place-items:center;min-height:240px;padding:28px;border:1px dashed #527693;border-radius:10px;background:#0b141e}
+.photo-upload-frame .photo-upload{max-width:100%;min-height:48px;padding:14px 28px;border-color:#6295b4;background:#142b3b;color:#d0ebff}
+.photo-upload-frame .photo-upload:hover{border-color:#b0d4f3;background:#1a3b50}
+@media(max-width:720px){.photo-upload-frame{min-height:180px;padding:20px}.photo-upload-frame .photo-upload{font-size:15px;padding-inline:24px}}

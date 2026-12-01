@@ -67,3 +67,22 @@
  .pro-source-actions{padding-top:20px;padding-bottom:10px}
  .pro-filter{flex-direction:column}
 }
+
+/* Shared, always-visible help before each tool. Accent follows its tab. */
+#storiesPanel{--guide-accent:#c2a7e6}
+#historyPanel{--guide-accent:#89d5be}
+#automaticPanel{--guide-accent:#71dcea}
+#manualPanel{--guide-accent:#e5c27c}
+#photoPanel{--guide-accent:#a3c8ea}
+.pro-guide{margin:0 0 24px;padding:20px 24px;border:1px solid #344250;border-left:3px solid var(--guide-accent,#71dcea);border-radius:10px;background:#0e1721;min-width:0}
+.pro-guide-label{display:block;color:var(--guide-accent,#71dcea);font-size:11px;font-weight:700;line-height:1.6;letter-spacing:.045em}
+.pro-guide h2{margin:8px 0 10px;color:#edf3f8;font-size:clamp(17px,1.8vw,21px);line-height:1.4;letter-spacing:-.02em}
+.pro-guide p{max-width:900px;margin:0;color:#c5d2df;font-size:14px;line-height:1.8;overflow-wrap:anywhere}
+.pro-guide p.pro-guide-note{margin-top:14px;padding-top:12px;border-top:1px solid #2b3b4b;color:#a6bacd;font-size:12px;line-height:1.75}
+@media(max-width:720px){
+ .pro-guide{padding:16px;margin-bottom:18px;border-radius:8px}
+ .pro-guide h2{font-size:18px}
+ .pro-guide-label{font-size:10px;letter-spacing:.025em}
+ .pro-guide p{font-size:14px;line-height:1.75}
+ .pro-guide p.pro-guide-note{font-size:12px}
+}

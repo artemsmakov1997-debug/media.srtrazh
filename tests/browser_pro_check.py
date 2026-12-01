@@ -11,13 +11,18 @@ def pro_ui(browser,base,site):
         page.goto(base+'/analysis/')
         assert page.locator('#storiesPanel .section-head').count()==0
         tabs=page.locator('.analysis-tabs [data-mode]')
-        assert tabs.all_text_contents()==['Сравнение публикаций','История правок','Автоматический анализ','Самостоятельная проверка','Фото и контекст']
+        assert tabs.all_text_contents()==['Сравнение публикаций','История правок','Автоматический анализ','Самостоятельная проверка','Анализ фото']
         page.evaluate('document.fonts.ready')
         boxes=tabs.evaluate_all('els=>els.map(el=>({y:el.getBoundingClientRect().y}))')
         assert (abs(boxes[0]['y']-boxes[3]['y'])<2)==(width>720)
         for mode in ('stories','history','automatic','manual','photo'):
             page.locator('[data-mode='+mode+']').click()
             assert page.locator('#'+mode+'Panel').is_visible()
+            guide=page.locator('#'+mode+'Panel > .pro-guide')
+            assert guide.is_visible() and guide.locator('h2').inner_text()
+            assert guide.locator('p').count()==2
+            assert guide.evaluate('el=>el===el.parentElement.firstElementChild')
+            assert guide.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
             assert sum(page.locator('#'+name+'Panel').is_visible() for name in ('stories','history','automatic','manual','photo'))==1
             assert page.locator('[data-mode='+mode+']').get_attribute('aria-selected')=='true'
         page.locator('[data-mode=stories]').click();page.locator('#storiesContent .pro-empty, #storiesContent .pro-story').first.wait_for()

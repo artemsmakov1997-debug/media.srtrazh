@@ -797,6 +797,7 @@
   <link rel="stylesheet" href="rating-live.css?v=hero-mobile-nav-anchored-20261026">
   <link rel="stylesheet" href="rating-hero-layout.css?v=20261029-mobile-lines">
   <link rel="stylesheet" href="rating-card-polish.css?v=20261027-aligned-grid">
+  <link rel="stylesheet" href="rating-categories.css?v=20261201">
 <style id="desktop-full-list-hover-v2">
   /* Only the desktop rating entry: intentionally noticeable, without resizing neighbours. */
   @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
@@ -884,9 +885,13 @@
 
     <div class="section-divider" aria-hidden="true"></div>
 
-    <section class="current-rating-section">
+    <section class="current-rating-section" aria-label="Рейтинг СМИ за последние 24 часа">
       <div class="rating-header">
-        <h2>Рейтинг за последние 24 часа</h2>
+        <div class="rating-categories" role="group" aria-label="Объект рейтинга за последние 24 часа">
+          <button class="rating-category is-current" type="button" aria-pressed="true" aria-label="Рейтинг СМИ за последние 24 часа"><span>СМИ</span></button>
+          <button class="rating-category" type="button" disabled><span>Блогеры</span><small>Скоро в версии <b>PRO</b></small></button>
+          <button class="rating-category" type="button" disabled><span>Каналы</span><small>Скоро в версии <b>PRO</b></small></button>
+        </div>
         <div class="list-controls">
           <button class="full-list-button full-list-button-desktop show-full-list-trigger" type="button">Показать полный список</button>
         </div>
