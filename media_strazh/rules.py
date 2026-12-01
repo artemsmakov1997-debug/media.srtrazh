@@ -6,6 +6,7 @@ not assertions about factual accuracy or an author's intention.
 """
 
 from dataclasses import dataclass
+from .newspeak import RULE_SPECS as NEWSPEAK_SPECS
 
 # Grammatical population subjects, not a source/publisher or political stance.
 POPULATION_SUBJECT = (
@@ -1370,3 +1371,8 @@ RULES = (
         context_requirement="public_judgment",
     ),
 )
+
+
+# Original, context-gated extensions; labels live beside their hypotheses.
+RULES += tuple(Rule(**{key:value for key,value in spec.items() if key != "label"})
+               for spec in NEWSPEAK_SPECS)

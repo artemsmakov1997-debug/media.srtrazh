@@ -208,6 +208,14 @@
             const tag = node('span', reason.label); tag.title = reason.explanation; reasons.append(tag);
           }
           card.append(meta, node('h3', current.title), reasons, pair(current));
+          if (item.follow_up?.saved_versions_only) {
+            const follow = item.follow_up;
+            const copy = follow.status === 'details_added'
+              ? 'В сохранённой версии от ' + format(follow.observed_at) + ' распознано новое уточнение причины или последствий. Достоверность сообщения не проверялась.'
+              : follow.status === 'not_observed'
+              ? 'Между ' + format(follow.first_at) + ' и ' + format(follow.observed_at) + ' новое конкретное уточнение в сохранённых версиях не распознано. Оно могло выйти отдельно.' : '';
+            if (copy) card.append(node('p', copy, 'pro-explanation pro-follow-up'));
+          }
           if (versions.length > 1) {
             const details = node('details'); details.append(node('summary', 'История версий'));
             for (const version of versions.slice(0, -1).reverse()) details.append(pair(version));

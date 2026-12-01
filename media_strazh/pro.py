@@ -4,6 +4,7 @@ from datetime import datetime
 from difflib import SequenceMatcher
 import re
 from .sources import SOURCES
+from .newspeak import follow_up_observation
 from .meaning import (VERSION as MEANING_VERSION, event_words, word_key, framing_profile,
                       evidence_parts, profile_evidence, substantive_revision)
 
@@ -12,11 +13,13 @@ TOPICS = (
     ('Война и безопасность',r'\b(?:войн|военн|всу|удар|ракет|дрон|мобилиз|плен|перемири|обстрел|оккупац|аннекси)[а-яё]*\b'),
     ('Санкции и международные решения',r'\b(?:санкци|нато|дипломат|ультиматум|переговор|мирн[а-яё]*\s+соглашени|оборонн[а-яё]*\s+союз)[а-яё]*\b'),
     ('Права и свободы',r'\b(?:политзаключ|репресси|цензур|иноагент|политическ[а-яё]*\s+преследован|запрет[а-яё]*\s+(?:партии|сми|митинг)|приговор|протест)[а-яё]*\b'),
+    ('Налоги и социальная политика',r'\b(?:налог|пенси|бюджет|тариф)[а-яё]*\b'),
     ('Выборы и власть',r'\b(?:выбор(?:ы|ов|ам|ами|ах)|референдум[а-яё]*|отставк[а-яё]*|импичмент[а-яё]*|парламент[а-яё]*|госпереворот[а-яё]*)\b'),
 )
 def political_topic(title):
     for name,pattern in TOPICS:
         if not re.search(pattern,title,re.I):continue
+        if name=='Налоги и социальная политика' and not re.search(r'\b(?:правительств|министерств|минфин|министр|Госдум|депутат|парламент|президент|губернатор|власт|закон|реформ)[а-яё]*\b',title,re.I):continue
         if name=='Война и безопасность':
             literal=re.search(r'\b(?:футбол|матч|бокс|теннис|пенальти|шайб|мороз|погод|космодром|орбит|космическ)[а-яё]*\b',title,re.I)
             military=re.search(r'\b(?:войн|военн|всу|обстрел|мобилиз|плен|оккупац|аннекси|перемири)[а-яё]*\b',title,re.I)
@@ -92,8 +95,8 @@ def _comparison_axes(items):
     axes={}
     for item in items:
         for accent in item['accents']:
-            axis='territorial_control' if accent['id'] in {'occupation','liberation'} else 'evaluation' if accent['id'] in {'negative_evaluation','positive_evaluation'} else 'stance' if accent['id'] in {'support','opposition'} else accent['id']
-            label={'territorial_control':'Обозначение территориального контроля','evaluation':'Оценка события','stance':'Отношение к решению'}.get(axis,accent['label'])
+            axis='territorial_control' if accent['id'] in {'occupation','liberation'} else 'evaluation' if accent['id'] in {'negative_evaluation','positive_evaluation'} else 'stance' if accent['id'] in {'support','opposition'} else 'economic_language' if accent['id'] in {'economic_indirect','economic_direct'} else accent['id']
+            label={'territorial_control':'Обозначение территориального контроля','evaluation':'Оценка события','stance':'Отношение к решению','economic_language':'Изложение экономических последствий'}.get(axis,accent['label'])
             axes.setdefault(axis,{'id':axis,'label':label,'items':{}})['items'].setdefault(item['source_id'],accent)
     result=[]
     if len({item['focus'] for item in items})>1:
@@ -140,7 +143,11 @@ def pro_snapshot(store):
                     filtered_revisions+=1;continue
                 pairs.append({**change,'before_at':old['retrieved_at'],'after_at':new['retrieved_at'],
                               'kind':kind,'title':new['title'][:250]})
-        if pairs:history.append({'source':source.name,'source_id':source.id,'url':current['canonical_url'],'versions':pairs[-5:]})
+        if pairs:
+            item={'source':source.name,'source_id':source.id,'url':current['canonical_url'],'versions':pairs[-5:]}
+            observation=follow_up_observation(versions)
+            if observation:item['follow_up']=observation
+            history.append(item)
     latest_rows=store.db.execute('''SELECT a.source_id,r.id AS revision_id,r.title,substr(r.text,1,2500) AS lead,
         r.canonical_url,r.published_at FROM articles a JOIN revisions r ON r.id=a.current_revision_id
         WHERE r.title<>'' OR r.text<>'' ORDER BY r.retrieved_at DESC,r.id DESC LIMIT 4000''').fetchall()

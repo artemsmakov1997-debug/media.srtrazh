@@ -10,8 +10,10 @@ import re
 
 from .lexicon import LEXICON_GUARDS, LEXICON_LABELS, LEXICON_RULES
 from .rules import HISTORICAL_JUXTAPOSITION, RULES
+from .newspeak import (LABELS as NEWSPEAK_LABELS, legacy_allowed,
+                       rule_applies as newspeak_applies, headline_signals, prepare_context as newspeak_context)
 
-VERSION = "rules-0.18.0"
+VERSION = "rules-0.19.0"
 MAX_CHARS = 200_000
 MAX_FINDINGS = 500
 CONTEXT_MARGIN = 200
@@ -72,11 +74,12 @@ RULE_LABELS = {
     "context.unattributed_decision": "Неуказанный субъект решения",
 }
 RULE_LABELS.update(LEXICON_LABELS)
+RULE_LABELS.update(NEWSPEAK_LABELS)
 SUPPORTED = {key for key, _, supported in TAXONOMY if supported}
 
 
 COMPILED_RULES = [(rule, re.compile(rule.pattern, re.IGNORECASE)) for rule in RULES
-                  if rule.context_requirement not in {"historical_juxtaposition", "structural_notice", "literature_structure"}]
+                  if rule.context_requirement not in {"historical_juxtaposition", "structural_notice", "literature_structure", "newspeak_structure"}]
 # The morphological lexicon runs after hand-written rules: where both match the
 # same fragment in one category, the more specific older rule keeps the span.
 COMPILED_RULES += [(rule, re.compile(rule.pattern, re.IGNORECASE)) for rule in LEXICON_RULES]
@@ -743,6 +746,8 @@ LEXICON_PUBLIC_CONTEXT = re.compile(
 def _lexicon_context(rule, text, start, end, event_context):
     """Lexicon scope: homonym guard in the sentence, public subject nearby."""
     sentence = _sentence(text, start, end)["text"]
+    if not legacy_allowed(rule.id,text,start,end):
+        return False
     guard = LEXICON_GUARDS.get(rule.id)
     if guard and guard.search(sentence):
         return False
@@ -754,11 +759,13 @@ def _lexicon_context(rule, text, start, end, event_context):
                                LEXICON_PUBLIC_CONTEXT))
 
 
-def _rule_applies(rule, field, text, start, end, quotes=(), event_context=""):
+def _rule_applies(rule, field, text, start, end, quotes=(), event_context="", prepared_newspeak=None):
     if field not in rule.fields:
         return False
     if not rule.context_requirement:
         return True
+    if rule.context_requirement == "newspeak":
+        return newspeak_applies(rule.id,field,text,start,end,event_context,prepared_newspeak)
     if rule.context_requirement in {"lexicon_any", "lexicon_public"}:
         return _lexicon_context(rule, text, start, end, event_context)
     sentence_span = _sentence(text, start, end)
@@ -1655,6 +1662,7 @@ def analyze(document):
     """Return exact spans relative to unchanged input, in Unicode code points."""
     title, text = validate_document(document)
     quotes = {"title": _quote_ranges(title), "text": _quote_ranges(text)}
+    prepared_newspeak = newspeak_context(title,text)
     findings = []
     occupied = {}
     truncated = False
@@ -1668,7 +1676,7 @@ def analyze(document):
                     continue
                 for match in pattern.finditer(value):
                     if not _rule_applies(rule, field, value, *match.span(), quotes[field],
-                                         event_context=text[:350] if field == "title" else title):
+                                         event_context=(text if rule.context_requirement == "newspeak" else text[:350]) if field == "title" else title, prepared_newspeak=prepared_newspeak):
                         continue
                     spans = occupied.setdefault((field, rule.category), [])
                     if any(match.start() < end and start < match.end() for start, end in spans):
@@ -1721,6 +1729,21 @@ def analyze(document):
                 truncated = True
                 break
             findings.append(finding)
+        for signal in headline_signals(title,text):
+            if len(findings) >= MAX_FINDINGS:
+                truncated = True
+                break
+            start,end=signal["title_span"]
+            if any(f["category"] == "clickbait" and any(e["field"] == "title" and e["start"] < end and start < e["end"] for e in f["evidence"]) for f in findings):
+                continue
+            rule=next(r for r in RULES if r.id == signal["rule_id"])
+            heading=_evidence("title",title,start,end,quotes["title"])
+            detail=_evidence("text",text,*signal["body_span"],quotes["text"])
+            for evidence in (heading,detail):
+                evidence["context"].update(headline_content_relation=True,truth_checked=False)
+            findings.append({"rule_id":rule.id,"category":rule.category,"label":RULE_LABELS[rule.id],
+                             "status":_status(heading),"explanation":rule.explanation,
+                             "review_question":rule.review_question,"evidence":[heading,detail]})
         # Co-occurrence is a review cue, never proof that the claims contradict.
         caveat = BODY_UNCERTAINTY.search(text)
         if caveat:
