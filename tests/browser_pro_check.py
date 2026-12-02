@@ -24,7 +24,8 @@ def pro_ui(browser,base,site):
             assert guide.locator('p').inner_text().startswith(verb+' ')
             assert guide.locator('p').count()==1
             assert guide.locator('h1,h2,h3,h4,.pro-guide-label,.pro-guide-note').count()==0
-            assert guide.locator('p').evaluate('el=>el.offsetHeight/parseFloat(getComputedStyle(el).lineHeight)<=3.05')
+            metrics=guide.locator('p').evaluate('el=>({lines:el.offsetHeight/parseFloat(getComputedStyle(el).lineHeight),width:el.clientWidth,font:getComputedStyle(el).font,text:el.textContent})')
+            assert metrics['lines']<=3.05,(width,mode,metrics)
             assert guide.evaluate('el=>el===el.parentElement.firstElementChild')
             assert guide.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
             assert guide.evaluate('''el=>{
