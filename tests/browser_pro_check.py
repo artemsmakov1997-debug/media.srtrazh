@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 
 def pro_ui(browser,base,site):
-    for width in (320,390,720,1280):
+    for width in (320,390,720,1280,1920):
         context=browser.new_context(viewport={'width':width,'height':900},has_touch=width<721,is_mobile=width<721,reduced_motion='reduce')
         page=context.new_page();errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
         assert page.request.get(base+'/business/').status==404
@@ -20,11 +20,28 @@ def pro_ui(browser,base,site):
             assert page.locator('#'+mode+'Panel').is_visible()
             guide=page.locator('#'+mode+'Panel > .pro-guide')
             assert guide.is_visible() and guide.locator('p').inner_text()
+            verb={'stories':'Сравнивайте','history':'Смотрите','automatic':'Изучайте','manual':'Исследуйте','photo':'Проверяйте'}[mode]
+            assert guide.locator('p').inner_text().startswith(verb+' ')
             assert guide.locator('p').count()==1
             assert guide.locator('h1,h2,h3,h4,.pro-guide-label,.pro-guide-note').count()==0
             assert guide.locator('p').evaluate('el=>el.offsetHeight/parseFloat(getComputedStyle(el).lineHeight)<=3.05')
             assert guide.evaluate('el=>el===el.parentElement.firstElementChild')
             assert guide.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+            assert guide.evaluate('''el=>{
+                const luminance=color=>{
+                    const rgb=color.match(/[\\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});
+                    return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+                };
+                const contrast=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+                const style=getComputedStyle(el),copy=getComputedStyle(el.querySelector('p'));
+                let parent=el.parentElement;
+                while(parent.parentElement&&getComputedStyle(parent).backgroundColor==='rgba(0, 0, 0, 0)')parent=parent.parentElement;
+                const surface=luminance(style.backgroundColor),background=luminance(getComputedStyle(parent).backgroundColor);
+                return copy.textAlign==='center'&&contrast(surface,background)>=1.4&&contrast(luminance(copy.color),surface)>=4.5;
+            }''')
+            if width in (390,1280):
+                output=Path('/tmp/pro-layout-checks');output.mkdir(exist_ok=True)
+                guide.screenshot(path=str(output/f'guide-{mode}-{width}.png'))
             assert sum(page.locator('#'+name+'Panel').is_visible() for name in ('stories','history','automatic','manual','photo'))==1
             assert page.locator('[data-mode='+mode+']').get_attribute('aria-selected')=='true'
         page.locator('[data-mode=stories]').click();page.locator('#storiesContent .pro-empty, #storiesContent .pro-story').first.wait_for()
