@@ -67,9 +67,14 @@ def pro_ui(browser,base,site):
             'history':[{'source':'Редакция','url':'https://tass.ru/test','versions':[{'before':[{'text':'все полосы','changed':True}],'after':[{'text':'две полосы','changed':True}],'before_at':'2026-11-19T10:00:00Z','after_at':'2026-11-19T11:00:00Z','kind':'title','title':'Закроют две полосы','significance':{'kind':'content','reasons':[{'label':'Масштаб утверждения','explanation':'Все заменили на часть.'}]} }]}]}
         fixture['history'][0]['follow_up']={'status':'details_added','saved_versions_only':True,'truth_checked':False,'first_at':'2026-11-19T10:00:00Z','observed_at':'2026-11-19T11:00:00Z'}
         fixture['history'][0]['versions'].append({'kind':'title','title':'Корректура не должна быть показана','before':[{'text':'прием','changed':True}],'after':[{'text':'приём','changed':True}],'significance':{'kind':'editorial'}})
+        older=dict(fixture['history'][0]['versions'][0],before=[{'text':'ни одной полосы','changed':True}],after=[{'text':'все полосы','changed':True}],before_at='2026-11-19T08:00:00Z',after_at='2026-11-19T09:00:00Z')
+        fixture['history'][0]['versions'].insert(0,older)
         page.route('**/data/pro.json',lambda route:route.fulfill(json=fixture))
         page.goto(base+'/analysis/#stories');page.reload()
         page.locator('.pro-story').first.wait_for()
+        page.locator('#storySearch').fill('другой сюжет');assert page.locator('.pro-story').count()==1
+        page.locator('#storySearch').fill('<img src=x onerror=alert(1)>');assert page.locator('.pro-story').count()==0
+        page.locator('#storySearch').fill('');assert page.locator('.pro-story').count()==2
         trigger=lambda locator:locator.tap() if width<=720 else locator.click()
         first=page.locator('.pro-story').first
         assert first.locator('.pro-headline').count()==3
@@ -77,6 +82,9 @@ def pro_ui(browser,base,site):
         first.locator('.pro-comparison-details summary').click()
         assert 'Последствия для людей' in first.locator('.pro-comparison-details').inner_text()
         assert first.locator('.pro-focus').count()==3
+        trigger(first.locator('h3 mark').first)
+        assert first.locator('.pro-inline-note').first.is_visible()
+        assert 'не доказывает манипуляцию' in first.locator('.pro-inline-note').first.inner_text()
         assert page.locator('.pro-story').nth(1).locator('.pro-headline').count()==2
         assert page.locator('.pro-story').nth(1).locator('.pro-show-all').count()==0
         assert first.locator('.pro-story-count').inner_text()=='4 публикации'
@@ -84,7 +92,8 @@ def pro_ui(browser,base,site):
         assert heading.evaluate('el=>{const size=parseFloat(getComputedStyle(el.querySelector("h3")).fontSize);return size>=16&&size<=21}')
         assert first.evaluate('el=>parseFloat(getComputedStyle(el).marginBottom)>=20')
         cards=first.locator('.pro-headline').evaluate_all('els=>els.map(el=>el.getBoundingClientRect().y)')
-        assert (max(cards)-min(cards)<2)==(width>720)
+        assert all(a<b for a,b in zip(cards,cards[1:])),cards
+        assert first.locator('.pro-publication-more').first.evaluate('el=>el.getBoundingClientRect().height')>=(34 if width>=1100 else 43)
         output=Path('/tmp/pro-layout-checks');output.mkdir(exist_ok=True)
         if width in (390,1280):page.screenshot(path=str(output/f'comparisons-{width}.png'),full_page=True)
         trigger(first.locator('.pro-publication-more').first)
@@ -122,10 +131,16 @@ def pro_ui(browser,base,site):
         assert page.locator('#historyPanel .section-head').count()==0
         page.locator('[data-mode=history]').click();assert page.locator('.pro-version del').inner_text()=='все полосы';assert page.locator('.pro-version ins').inner_text()=='две полосы';assert 'МСК' in page.locator('.pro-revision').inner_text()
         assert page.locator('.pro-revision .pro-diff').count()==1
+        page.locator('.pro-follow-up-details summary').click()
         assert 'распознано новое уточнение' in page.locator('.pro-follow-up').inner_text()
         assert 'Достоверность сообщения не проверялась' in page.locator('.pro-follow-up').inner_text()
         assert 'Масштаб утверждения' in page.locator('.pro-revision-reasons').inner_text()
         assert 'Корректура не должна' not in page.locator('#historyContent').inner_text()
+        versions=page.locator('.pro-version-switcher select');assert versions.locator('option').count()==2
+        versions.select_option('0');assert page.locator('.pro-version ins').inner_text()=='все полосы'
+        versions.select_option('1');assert page.locator('.pro-version ins').inner_text()=='две полосы'
+        page.locator('#historySearch').fill('несуществующая публикация');assert page.locator('.pro-revision').count()==0
+        page.locator('#historySearch').fill('');assert page.locator('.pro-revision').count()==1
         page.locator('.pro-history-policy summary').click()
         assert '30.11.2026' in page.locator('.pro-history-policy').inner_text()
         actions=page.locator('.pro-revision .pro-source-actions')
@@ -143,3 +158,18 @@ def pro_ui(browser,base,site):
         context.close()
     assert not (site/'business.html').exists() and not (site/'business/index.html').exists()
     print('Five PRO tabs, responsive layout, data, diffs, filters, navigation and removed routes passed')
+
+
+if __name__=='__main__':
+    import argparse,functools,http.server,threading,shutil
+    from playwright.sync_api import sync_playwright
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--site',type=Path,required=True);args=parser.parse_args()
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self,*args):pass
+    server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(args.site)))
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    try:
+        with sync_playwright() as p:
+            browser=p.chromium.launch(executable_path=shutil.which('chromium') or None,args=['--no-sandbox'])
+            pro_ui(browser,f'http://127.0.0.1:{server.server_port}',args.site);browser.close()
+    finally:server.shutdown();server.server_close()

@@ -1,0 +1,19 @@
+{
+  "purpose": "Upstream-labelled smoke/parity examples, not independent accuracy evidence. Downloaded for tests only; originals are not redistributed or published.",
+  "cases": [
+    {
+      "name": "000000575500.jpg",
+      "label": "upstream-real",
+      "reference_score": 9.28553e-05,
+      "sha256": "f281c5d611f9d60815475e5d300055d474e2ad0e05a3fb818032fe57bab195ad",
+      "url": "https://raw.githubusercontent.com/Phineas1500/sieve-ai-image-detector/e7ed6842c597c180e6512e4cd1941b5fb978da95/eval/e2e/sample_images/000000575500.jpg"
+    },
+    {
+      "name": "fake_r1f1178cet.png",
+      "label": "upstream-generated",
+      "reference_score": 0.9999954554,
+      "sha256": "c48ec49a18bbd581e62403deff8000f26a499a9c42a92ca708c49b3f3b2f9687",
+      "url": "https://raw.githubusercontent.com/Phineas1500/sieve-ai-image-detector/e7ed6842c597c180e6512e4cd1941b5fb978da95/eval/e2e/sample_images/fake_r1f1178cet.png"
+    }
+  ]
+}

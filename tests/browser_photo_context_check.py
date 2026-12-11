@@ -93,7 +93,11 @@ def photo_ui(browser, base):
     # Failure is explicitly partial; loading a second file wins over an unfinished first.
     context=browser.new_context(viewport={'width':390,'height':900},has_touch=True,is_mobile=True)
     try:
-        page=context.new_page();page.route('**/vendor/face_mesh/face_mesh.js',lambda route:route.abort())
+        page=context.new_page()
+        # A terminated worker can still have an error event queued. It must not
+        # reject processing of the newly selected file.
+        page.add_init_script('''if(window===window.top){const Original=window.Worker;window.Worker=class extends Original{terminate(){const handler=this.onerror;super.terminate();setTimeout(()=>{if(handler)handler(new ErrorEvent('error',{message:'queued error after cancellation'}));},0);}};}''')
+        page.route('**/vendor/face_mesh/face_mesh.js',lambda route:route.abort())
         page.goto(base+'/analysis/#photo')
         page.locator('#photoFile').set_input_files(upload(astronaut))
         page.locator('#photoResult').wait_for(timeout=90000)

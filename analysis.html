@@ -311,10 +311,10 @@
 <link rel="stylesheet" href="analysis-surfaces.css?v=shared-publication-ui-20261027">
 <script src="analysis-layout.js?v=visible-filters-20261024" defer></script>
 <link rel="stylesheet" href="publication-ui.css?v=20261027-1">
-<link rel="stylesheet" href="pro-analysis.css?v=20261202-guides"><script src="pro-analysis.js?v=20261201-newspeak" defer></script>
-<link rel="stylesheet" href="photo-context.css?v=20261201">
+<link rel="stylesheet" href="pro-analysis.css?v=20261211-reading"><script src="pro-analysis.js?v=20261211-reading" defer></script>
+<link rel="stylesheet" href="photo-context.css?v=20261211">
 <script src="photo-context-core.js?v=20261130" defer></script>
-<script src="photo-context.js?v=20261130" defer></script></head>
+<script src="photo-context.js?v=20261211" defer></script></head>
 <body>
 <header class="site-header">
   <div class="header-inner">
@@ -434,7 +434,7 @@
     </section>
   </section>
   <section id="photoPanel" class="section-panel pro-panel photo-panel" role="tabpanel" aria-labelledby="tab-photo" hidden>
-    <aside class="pro-guide" aria-label="Краткое описание раздела"><p>Проверяйте ракурс, положение губ и освещение на загруженном фото.</p></aside>
+    <aside class="pro-guide" aria-label="Краткое описание раздела"><p>Проверяйте особенности кадра и признаки генерации на фото.</p></aside>
 
     <div class="photo-upload-frame" role="group" aria-label="Загрузка фото для анализа">
       <button id="photoUpload" class="pro-button photo-upload" type="button">Загрузите фото</button>
@@ -444,6 +444,12 @@
     <p id="photoError" class="error" role="alert" hidden></p>
     <figure id="photoPreview" class="photo-preview" hidden><div class="photo-image-wrap"><img id="photoImage" alt="Загруженное фото для анализа"><div id="photoOverlay" aria-hidden="true"></div></div></figure>
     <section id="photoResult" class="photo-result" aria-label="Наблюдения по фото" hidden>
+      <section id="photoAI" class="photo-ai" aria-label="Проверка генерации" aria-busy="false">
+        <div class="photo-ai-head"><h3>Проверка генерации <span class="photo-ai-beta">Пилот</span></h3><div class="photo-ai-actions"><button id="photoAIStart" class="pro-button" type="button">Проверить генерацию</button><button id="photoAICancel" class="pro-button" type="button" hidden>Отменить</button></div></div>
+        <p id="photoAINote">Локальная модель. Для первого запуска загружается около 66 МБ; фото остаётся на устройстве.</p>
+        <p id="photoAIState" role="status" aria-live="polite"></p>
+        <div id="photoAIOutput"></div>
+      </section>
       <div id="photoFindings"></div>
       <p class="photo-limitations">Особенности кадра требуют проверки и не доказывают манипуляцию или намерение редакции. Фото обрабатывается на вашем устройстве.</p>
     </section>

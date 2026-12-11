@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT))
 from media_strazh.analysis import analyze
 from media_strazh.browser import DEFAULT_RUNTIME
 from media_strazh.photo_runtime import DEFAULT_PHOTO_RUNTIME
+from media_strazh.photo_ai_runtime import DEFAULT_AI_RUNTIME
 from media_strazh.extraction import FeedEntry
 from media_strazh.network import Response
 from media_strazh.publishing import build_site
@@ -38,7 +39,7 @@ def prepare(output, runtime):
             row = next(row for row in store.due(source.id, now, 100) if row['url'] == url)
             store.save(row, {'document': document, 'extractor_version': 'fixture', 'extraction_method': 'fixture'},
                        Response(url, b'fixture', 'text/html'), analyze(document), now, 3600)
-        build_site(store, output, runtime_dir=runtime, photo_runtime_dir=DEFAULT_PHOTO_RUNTIME)
+        build_site(store, output, runtime_dir=runtime, photo_runtime_dir=DEFAULT_PHOTO_RUNTIME, photo_ai_runtime_dir=DEFAULT_AI_RUNTIME)
 
 
 if __name__ == '__main__':

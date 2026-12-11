@@ -1,0 +1,7 @@
+Sieve v0.14.0 / w5810-2026-08-30, model SHA-256 8392faaf0191c339ed76cf68861b1f4fac15da67e8669fa222e3181c59b2d748.
+https://github.com/Phineas1500/sieve-ai-image-detector/tree/e7ed6842c597c180e6512e4cd1941b5fb978da95
+Model and adapted preprocessing / degradation helpers: MIT, copyright 2026 Sriram Kiron.
+Initialized from Community Forensics (CVPR 2025): MIT, copyright 2025 Jeongsoo Park.
+ONNX Runtime Web 1.22.0: MIT, copyright Microsoft Corporation.
+Original extension / installation / training / reporting scripts are not executed or shipped.
+Local detector output is experimental evidence, not proof of authenticity or generation.

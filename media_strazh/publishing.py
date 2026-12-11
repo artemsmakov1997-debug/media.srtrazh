@@ -16,6 +16,7 @@ from .sources import SOURCES, normalize_url, resolve_source
 from .storage import utcnow
 from .pretty_urls import CLEAN_ROUTES, publish_clean_routes
 from .photo_runtime import photo_runtime_assets
+from .photo_ai_runtime import ai_runtime_assets
 
 SCHEMA = "public-snapshot-1.0"
 ROOT = Path(__file__).resolve().parents[1]
@@ -163,7 +164,7 @@ def snapshot(store, limit=100):
         store.db.execute("RELEASE public_snapshot")
 
 
-def build_site(store, output, limit=100, runtime_dir=DEFAULT_RUNTIME, *, photo_runtime_dir=None):
+def build_site(store, output, limit=100, runtime_dir=DEFAULT_RUNTIME, *, photo_runtime_dir=None, photo_ai_runtime_dir=None):
     """Build only public root assets and selected report fields in a generated directory."""
     destination = Path(output).resolve()
     if destination == ROOT or ROOT.is_relative_to(destination):
@@ -176,8 +177,10 @@ def build_site(store, output, limit=100, runtime_dir=DEFAULT_RUNTIME, *, photo_r
               and (path.suffix.lower() in STATIC_SUFFIXES or path.name in {"CNAME", "robots.txt", "media-contacts.json"})]
     runtime = runtime_assets(runtime_dir)
     photo_runtime = photo_runtime_assets(photo_runtime_dir) if photo_runtime_dir is not None else {}
+    ai_runtime = ai_runtime_assets(photo_ai_runtime_dir) if photo_ai_runtime_dir is not None else {}
     runtime_paths = {Path("vendor/pyodide") / name for name in runtime}
     runtime_paths |= {Path("vendor/face_mesh") / name for name in photo_runtime}
+    runtime_paths |= {Path("vendor/photo_ai") / name for name in ai_runtime}
     allowed = {Path(path.name) for path in assets} | runtime_paths | {
         Path("data/analysis.json"), Path("data/manual-engine.json"), Path("data/pro.json"), Path("data/rating.json")
     } | {Path(slug) / "index.html" for slug in CLEAN_ROUTES}
@@ -201,6 +204,11 @@ def build_site(store, output, limit=100, runtime_dir=DEFAULT_RUNTIME, *, photo_r
         photo_destination.mkdir(parents=True, exist_ok=True)
         for name, path in photo_runtime.items():
             shutil.copy2(path, photo_destination / name)
+    if ai_runtime:
+        ai_destination = destination / 'vendor' / 'photo_ai'
+        ai_destination.mkdir(parents=True, exist_ok=True)
+        for name, path in ai_runtime.items():
+            shutil.copy2(path, ai_destination / name)
     _write_json(destination / "data" / "manual-engine.json", engine_bundle())
     _write_json(destination / "data" / "analysis.json", report)
     _write_json(destination / "data" / "pro.json", pro)
