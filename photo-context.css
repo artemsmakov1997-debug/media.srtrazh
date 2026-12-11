@@ -37,3 +37,18 @@
 .photo-upload-frame .photo-upload{max-width:100%;min-height:48px;padding:14px 28px;border-color:#6295b4;background:#142b3b;color:#d0ebff}
 .photo-upload-frame .photo-upload:hover{border-color:#b0d4f3;background:#1a3b50}
 @media(max-width:720px){.photo-upload-frame{min-height:180px;padding:20px}.photo-upload-frame .photo-upload{font-size:15px;padding-inline:24px}}
+
+.photo-ai{margin:0 0 24px;padding:20px;border:1px solid #456078;border-radius:10px;background:#102231;min-width:0}
+.photo-ai-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.photo-ai-head h3{margin:0;font-size:17px;color:#e5f3ff}
+.photo-ai-actions{display:flex;gap:8px;flex-wrap:wrap}
+.photo-ai p{font-size:13px;line-height:1.75;color:#b9ccdc;margin:12px 0 0;overflow-wrap:anywhere}
+#photoAIState:empty{display:none}
+.photo-ai h4{margin:18px 0 0;font-size:17px;line-height:1.5;color:#e9f4fc}
+.photo-ai[data-verdict=signals]{border-color:#bca3e5}
+.photo-ai[data-verdict=uncertain],.photo-ai[data-verdict=not_analysed]{border-color:#b39b64}
+.photo-ai summary{font-size:13px;color:#87deee}
+.photo-ai button:disabled{opacity:.6;cursor:progress}
+@media(max-width:720px){.photo-ai{padding:16px}.photo-ai-head{align-items:flex-start;flex-direction:column}.photo-ai-actions{width:100%}.photo-ai-actions .pro-button{flex:1;min-width:0}}
+.photo-visual-title{font-size:17px;margin:20px 0 16px;color:#e5f3ff}
+.photo-ai-beta{display:inline-block;margin-left:6px;vertical-align:middle;padding:3px 6px;border:1px solid #8e7446;border-radius:4px;color:#edce8f;background:#302818;font-size:10px;font-weight:600;line-height:1.4}

@@ -9,6 +9,7 @@ from .evaluation import evaluate
 from .publishing import build_site
 from .browser import DEFAULT_RUNTIME, prepare_runtime
 from .photo_runtime import DEFAULT_PHOTO_RUNTIME, prepare_photo_runtime
+from .photo_ai_runtime import DEFAULT_AI_RUNTIME, prepare_ai_runtime
 from .server import serve
 from .collector import collect_once, reanalyze_current, reextract_current, selected_sources, watch
 from .storage import DEFAULT_DB, Store, collection_lock, utcnow
@@ -68,12 +69,17 @@ def main():
     publish.add_argument("--limit", type=int, default=100)
     publish.add_argument("--runtime-dir", type=Path, default=DEFAULT_RUNTIME)
     publish.add_argument("--photo-runtime-dir", type=Path, help="Проверенный локальный пакет модели фото")
+    publish.add_argument("--photo-ai-runtime-dir", type=Path, help="Проверенный локальный детектор генерации")
     browser = commands.add_parser("prepare-browser", help="Загрузить проверенный движок ручного анализа для сайта")
     browser.add_argument("--output", type=Path, default=DEFAULT_RUNTIME)
     browser.add_argument("--archive", type=Path, help="Проверенный архив npm для установки без повторной загрузки")
     photo = commands.add_parser("prepare-photo", help="Загрузить проверенную локальную модель анализа фото")
     photo.add_argument("--output", type=Path, default=DEFAULT_PHOTO_RUNTIME)
     photo.add_argument("--archive", type=Path)
+    photo_ai = commands.add_parser("prepare-photo-ai", help="Загрузить проверенный локальный детектор генерации фото")
+    photo_ai.add_argument("--output", type=Path, default=DEFAULT_AI_RUNTIME)
+    photo_ai.add_argument("--archive", type=Path)
+    photo_ai.add_argument("--model", type=Path)
     reextract = commands.add_parser("reextract", help="Повторно извлечь текст из сохранённых HTML без загрузки сайтов")
     reextract.add_argument("--db", type=Path, default=DEFAULT_DB)
     reextract.add_argument("--source", action="append", choices=list(SOURCES))
@@ -147,7 +153,7 @@ def main():
                                   for source in sources]}
         elif args.command == "build-site":
             with Store(args.db) as store:
-                result = build_site(store, args.output, args.limit, args.runtime_dir, photo_runtime_dir=args.photo_runtime_dir)
+                result = build_site(store, args.output, args.limit, args.runtime_dir, photo_runtime_dir=args.photo_runtime_dir, photo_ai_runtime_dir=args.photo_ai_runtime_dir)
         elif args.command == "lexicon-report":
             from .mining import corpus_report, write_report
             if not args.db.is_file():
@@ -166,6 +172,8 @@ def main():
             result = prepare_runtime(args.output, args.archive)
         elif args.command == "prepare-photo":
             result = prepare_photo_runtime(args.output, args.archive)
+        elif args.command == "prepare-photo-ai":
+            result = prepare_ai_runtime(args.output, args.archive, args.model)
         elif args.command in {"reextract", "reanalyze"}:
             with collection_lock(args.db), Store(args.db) as store:
                 result = (reextract_current(store, args.source, outdated_only=args.outdated_only)

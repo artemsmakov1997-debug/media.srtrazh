@@ -1193,6 +1193,8 @@ def main():
             pro_ui(browser, base, site)
             from browser_photo_context_check import photo_ui
             photo_ui(browser, base)
+            from browser_photo_ai_check import photo_ai_ui
+            photo_ai_ui(browser, base)
             from browser_public_check import public_ui
             public_ui(browser, base, site)
             from browser_rating_check import rating_ui
