@@ -154,7 +154,32 @@
 }
 @media (min-width:768px) {
   #ratingModal .pipe-film { display: none; }
-  #pipelineGrid .pipe-title { margin-bottom: auto; }
+  #pipelineGrid .pipe-film {
+    grid-area: film;
+    align-self: end;
+    margin: 0;
+    max-width: none;
+    border: 0;
+    border-radius: 0 0 11px 11px;
+    box-shadow: inset 0 1px #254152;
+  }
+  #pipelineGrid .pipe-film::before,
+  #pipelineGrid .pipe-film::after { border-radius: inherit; }
+  #pipelineGrid .pipe-film button svg { right: 4%; bottom: 7%; width: 5%; }
+}
+@media (min-width:768px) and (prefers-reduced-motion:no-preference) {
+  /* Match the handoff (3.45s + 1s) and the last scene's finish. */
+  #pipelineGrid .pipe-film.playing button::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background: linear-gradient(90deg, #1187a5, #66f2ff);
+    transform-origin: left;
+    animation: pipe-progress 4.45s linear both;
+  }
+  #pipelineGrid .pipe-rating.playing button::before { animation-duration: 4.5s; }
+  @keyframes pipe-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 }
 @media (prefers-reduced-motion:reduce) {
   .pipe-film button { display: none; }

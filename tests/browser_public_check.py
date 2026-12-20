@@ -109,13 +109,9 @@ def public_ui(browser, base, site):
         assert abs(geometry["monitor"]["width"] - geometry["film"]["width"]) <= 2, geometry
         assert abs(geometry["iframe"]["width"] - geometry["film"]["width"]) <= 2, geometry
         assert geometry["controls"]["bottom"] <= geometry["film"]["bottom"] + 2, geometry
-        # Desktop methodology: all three numbers end on the same baseline.
+        # Desktop methodology: each header owns its details button.
         page.goto(base + "/method.html")
-        numbers = page.locator("#pipelineGrid .pipe-num")
-        assert numbers.count() == 3
-        tops = numbers.evaluate_all("els => els.map(el => el.getBoundingClientRect().top)")
-        assert max(tops) - min(tops) <= 1.5, tops
-        assert numbers.all_inner_texts() == ["/01", "/02", "/03"]
+        assert page.locator("#pipelineGrid .pipe-num").count() == 0
 
         # A highlighted step owns the only running scene. On phones the same
         # illustration belongs to the selected details dialog.
@@ -155,12 +151,39 @@ def public_ui(browser, base, site):
         page.locator(".pipe-film.playing").wait_for(state="detached", timeout=6000)
         assert cards.last.locator(".pipe-value").evaluate(
             "el => getComputedStyle(el).getPropertyValue('--pipe-percent').trim()") == "30"
+        dialog = page.locator("#ratingModal")
+        for width in (768, 1024, 1280):
+            page.set_viewport_size({"width": width, "height": 900})
+            if width == 768:
+                assert page.locator("#navLinks").is_hidden()
+                page.locator("#burgerBtn").click()
+                assert page.locator("#navLinks").is_visible()
+                page.locator("#burgerBtn").click()
+            assert cards.locator(".pipe-more:visible").all_text_contents() == ["Подробнее"] * 3
+            assert cards.evaluate_all("""cards => cards.every(card => {
+                const rect = selector => card.querySelector(selector).getBoundingClientRect();
+                const box = card.getBoundingClientRect();
+                const more = rect('.pipe-more');
+                const title = rect('.pipe-title');
+                return more.top >= box.top && more.top - box.top < 28
+                    && box.right - more.right < 24 && more.right <= box.right
+                    && (title.right <= more.left || title.top >= more.bottom)
+                    && Math.abs(rect('.pipe-film').bottom - box.bottom) < 2;
+            })"""), width
+        for i in range(3):
+            card = cards.nth(i)
+            button = card.locator(".pipe-more")
+            button.click()
+            assert dialog.locator("#ratingModalTitle").text_content() == card.locator(".pipe-title").text_content()
+            assert dialog.locator("#ratingModalDesc").is_visible()
+            assert dialog.locator("#ratingModalDesc").text_content().strip()
+            page.keyboard.press("Escape")
+            assert button.evaluate("el => el === document.activeElement")
         cards.first.locator(".pipe-film button").click()
         assert cards.first.locator(".pipe-film.playing").is_visible()
         assert page.locator(".pipe-film.playing").count() == 1
         page.set_viewport_size({"width": 375, "height": 780})
         assert cards.locator(".pipe-film:visible").count() == 0
-        dialog = page.locator("#ratingModal")
         for i in range(3):
             cards.nth(i).locator(".pipe-more").click()
             scene = dialog.locator('.pipe-film.playing > svg[role="img"]')
