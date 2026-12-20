@@ -55,6 +55,19 @@ def photo_ui(browser, base):
             assert 'Распознано лиц: 1' in page.locator('#photoFindings').inner_text(),page.locator('#photoFindings').inner_text()
             assert page.locator('[data-signal=mouth]').count()==1
             assert page.locator('.photo-face-box').count()==1
+            assert page.locator('#photoReplay').is_hidden()
+            mouth=page.locator('[data-region=mouth] .photo-face-box')
+            assert mouth.evaluate('''box=>{
+                const r=box.getBoundingClientRect(),img=document.querySelector('#photoImage').getBoundingClientRect();
+                const x=(r.x+r.width/2-img.x)/img.width,y=(r.y+r.height/2-img.y)/img.height;
+                return x>.41 && x<.48 && y>.26 && y<.32 && r.width<img.width*.15 && r.height<img.height*.08;
+            }'''), mouth.bounding_box()
+            page.locator('#photoOriginal').click()
+            assert mouth.is_hidden()
+            page.locator('[data-signal=mouth]').click()
+            assert mouth.is_visible()
+            page.locator('[data-region=mouth] button').click()
+            assert page.locator('[data-signal=mouth]').evaluate('card=>document.activeElement===card')
             assert 'речи или улыбке' in page.locator('[data-signal=mouth]').inner_text()
             assert page.locator('iframe[title="Локальная модель лица"]').count()==0
             assert page.locator('#photoPanel').get_attribute('aria-busy')=='false'
@@ -67,6 +80,10 @@ def photo_ui(browser, base):
                 page.locator('#photoFile').set_input_files(upload(bytes(rotated),'rotated.png'))
                 page.locator('#photoResult').wait_for(state='visible',timeout=90000)
                 assert page.locator('[data-signal=roll]').count()==1,page.locator('#photoFindings').inner_text()
+                page.locator('[data-signal=roll]').click()
+                assert page.locator('[data-region=roll].selected polyline').first.is_visible()
+                assert page.locator('[data-signal=roll]').get_attribute('aria-pressed')=='true'
+                assert page.locator('[data-region=roll] .photo-number').inner_text()==page.locator('[data-signal=roll] .photo-number').inner_text()
                 # Invalid and oversized uploads must not run the model or retain a prior result.
                 for data, expected in ((b'<svg onload="alert(1)"/>','JPEG, PNG и WebP'),(bytes(12*1024*1024+1),'12 МБ')):
                     page.locator('#photoFile').set_input_files(upload(data))
@@ -101,6 +118,10 @@ def photo_ui(browser, base):
         page.goto(base+'/analysis/#photo')
         page.locator('#photoFile').set_input_files(upload(astronaut))
         page.locator('#photoResult').wait_for(timeout=90000)
+        page.locator('#photoReplay').tap()
+        page.locator('.scanning .photo-sweep').wait_for()
+        page.locator('.scanning').wait_for(state='detached',timeout=8000)
+        assert not page.locator('.photo-face-box').count()
         assert 'Проверено только освещение' in page.locator('.photo-partial').inner_text()
         assert 'Распознано лиц: 0' not in page.locator('#photoResult').inner_text()
         page.locator('#photoFile').set_input_files(upload(astronaut,'old.png'))

@@ -69,9 +69,14 @@ def pro_ui(browser,base,site):
         fixture['history'][0]['versions'].append({'kind':'title','title':'Корректура не должна быть показана','before':[{'text':'прием','changed':True}],'after':[{'text':'приём','changed':True}],'significance':{'kind':'editorial'}})
         older=dict(fixture['history'][0]['versions'][0],before=[{'text':'ни одной полосы','changed':True}],after=[{'text':'все полосы','changed':True}],before_at='2026-11-19T08:00:00Z',after_at='2026-11-19T09:00:00Z')
         fixture['history'][0]['versions'].insert(0,older)
+        fixture['stories'][0]['comparison'].append({'label':'Решение','items':[
+            {'source':'Редакция 2','accent':'Ограничение движения','evidence':{'field':'text','quote':'Закроют две полосы.'}}]})
+        older['before'].insert(0,{'text':'Не перекроют ','changed':False})
         page.route('**/data/pro.json',lambda route:route.fulfill(json=fixture))
         page.goto(base+'/analysis/#stories');page.reload()
         page.locator('.pro-story').first.wait_for()
+        page.locator('#storySearch').fill('Редакция 3')
+        assert page.locator('.pro-headline .pro-meta span').first.inner_text()=='Редакция 3'
         page.locator('#storySearch').fill('другой сюжет');assert page.locator('.pro-story').count()==1
         page.locator('#storySearch').fill('<img src=x onerror=alert(1)>');assert page.locator('.pro-story').count()==0
         page.locator('#storySearch').fill('');assert page.locator('.pro-story').count()==2
@@ -81,6 +86,9 @@ def pro_ui(browser,base,site):
         assert first.locator('.pro-show-all').count()==1
         first.locator('.pro-comparison-details summary').click()
         assert 'Последствия для людей' in first.locator('.pro-comparison-details').inner_text()
+        trigger(first.locator('.pro-axis').last)
+        assert first.locator('.pro-example q').inner_text()=='Закроют две полосы.'
+        assert first.locator('.pro-evidence-scope').inner_text()=='Начало текста'
         assert first.locator('.pro-focus').count()==3
         trigger(first.locator('h3 mark').first)
         assert first.locator('.pro-inline-note').first.is_visible()
@@ -91,8 +99,12 @@ def pro_ui(browser,base,site):
         heading=first.locator('.pro-story-heading')
         assert heading.evaluate('el=>{const size=parseFloat(getComputedStyle(el.querySelector("h3")).fontSize);return size>=16&&size<=21}')
         assert first.evaluate('el=>parseFloat(getComputedStyle(el).marginBottom)>=20')
-        cards=first.locator('.pro-headline').evaluate_all('els=>els.map(el=>el.getBoundingClientRect().y)')
-        assert all(a<b for a,b in zip(cards,cards[1:])),cards
+        cards=first.locator('.pro-headline').evaluate_all('els=>els.map(el=>el.getBoundingClientRect())')
+        if width>980:
+            assert max(c['top'] for c in cards)-min(c['top'] for c in cards)<1, cards
+            assert all(a['right']<=b['left']+1 for a,b in zip(cards,cards[1:])), cards
+        else:
+            assert all(a['bottom']<=b['top']+1 for a,b in zip(cards,cards[1:])), cards
         assert first.locator('.pro-publication-more').first.evaluate('el=>el.getBoundingClientRect().height')>=(34 if width>=1100 else 43)
         output=Path('/tmp/pro-layout-checks');output.mkdir(exist_ok=True)
         if width in (390,1280):page.screenshot(path=str(output/f'comparisons-{width}.png'),full_page=True)
@@ -139,6 +151,14 @@ def pro_ui(browser,base,site):
         versions=page.locator('.pro-version-switcher select');assert versions.locator('option').count()==2
         versions.select_option('0');assert page.locator('.pro-version ins').inner_text()=='все полосы'
         versions.select_option('1');assert page.locator('.pro-version ins').inner_text()=='две полосы'
+        page.locator('#historySearch').fill('Не перекроют ни одной полосы')
+        assert versions.input_value()=='0'
+        compact=page.get_by_label('Только изменения')
+        compact.check()
+        assert page.locator('.pro-version p').first.inner_text()=='ни одной полосы'
+        compact.uncheck()
+        assert 'Не перекроют' in page.locator('.pro-version p').first.inner_text()
+        assert versions.input_value()=='0'
         page.locator('#historySearch').fill('несуществующая публикация');assert page.locator('.pro-revision').count()==0
         page.locator('#historySearch').fill('');assert page.locator('.pro-revision').count()==1
         page.locator('.pro-history-policy summary').click()
