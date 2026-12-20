@@ -1303,7 +1303,7 @@
   <link rel="stylesheet" href="support-hover.css?v=20261013-2">
   <link rel="stylesheet" href="method-surfaces.css?v=steps-1">
 
-<link rel="stylesheet" href="method-films.css?v=5">
+<link rel="stylesheet" href="method-films.css?v=6">
 </head>
 
 <body>
@@ -1793,9 +1793,10 @@
 
   // Wait for the card to land, even when a frame is delayed on a slower device.
   pipeGrid.addEventListener('animationend', function (event) {
-    if (!pipeCards[pipeNext] || !pipeCards[pipeNext].contains(event.target)) return;
+    if (!pipeCards[pipeNext].contains(event.target)) return;
     if (event.animationName !== 'pipe-pass' && event.animationName !== 'pipe-finish') return;
-    pipeNext++;
+    // The final scene holds the completed rating before pipe-finish fires.
+    pipeNext = (pipeNext + 1) % pipeCards.length;
     syncPipeline();
   });
 
@@ -1812,9 +1813,13 @@
         replay.title = 'Повторить анимацию';
         replay.setAttribute('aria-label', replay.title);
         replay.onclick = function () { playFilm(film); };
+        // Replay only the selected scene while the reader stays on its description.
+        film.addEventListener('animationend', function (event) {
+          if (event.animationName === 'pipe-finish' && film.isConnected) playFilm(film);
+        });
         if (!stillPipeline.matches) playFilm(film);
       }
-    } else if (pipeVisible && !smallPipeline.matches && pipeNext < pipeCards.length) {
+    } else if (pipeVisible && !smallPipeline.matches) {
       playStep(pipeNext);
     }
   }

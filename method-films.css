@@ -270,6 +270,8 @@
   .pipe-rating.playing .pipe-value { animation: pipe-swap 2.12s linear both; }
   .pipe-rating.playing .pipe-before { animation: pipe-before 1.45s ease-in both; }
   .pipe-rating.playing .pipe-caption { animation: pipe-result .55s 2.3s ease-out both; }
+  #pipeDialogFilm .pipe-sources.playing,
+  #pipeDialogFilm .pipe-review.playing { animation: pipe-finish 4.5s both; }
   .pipe-rating.playing { animation: pipe-count 1.15s 1.55s ease-in-out both, pipe-finish 4.5s both; }
 }
 @keyframes pipe-receive {

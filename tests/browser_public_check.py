@@ -148,9 +148,14 @@ def public_ui(browser, base, site):
                     headline.style.removeProperty('pointer-events');
                     return visible;
                 }""", arg=i, timeout=6000)
-        page.locator(".pipe-film.playing").wait_for(state="detached", timeout=6000)
+        # The completed rating stays readable, then a new cycle starts at the source.
+        page.wait_for_function("""() => getComputedStyle(document.querySelector(
+            '#pipelineGrid .pipe-rating.playing .pipe-value')).getPropertyValue('--pipe-percent').trim() === '30'
+        """, timeout=5000)
+        cards.first.locator(".pipe-film.playing").wait_for(timeout=4000)
+        assert page.locator(".pipe-film.playing").count() == 1
         assert cards.last.locator(".pipe-value").evaluate(
-            "el => getComputedStyle(el).getPropertyValue('--pipe-percent').trim()") == "30"
+            "el => Math.round(parseFloat(getComputedStyle(el).getPropertyValue('--pipe-percent')))") == 22
         dialog = page.locator("#ratingModal")
         for width in (768, 1024, 1280):
             page.set_viewport_size({"width": width, "height": 900})
@@ -196,6 +201,10 @@ def public_ui(browser, base, site):
                 "els => new Set(els.map(el => el.id)).size === els.length")
             film = dialog.locator(".pipe-film")
             film.evaluate("el => el.getAnimations({subtree:true}).forEach(a => a.finish())")
+            page.wait_for_function("""() => document.querySelector('#pipeDialogFilm .pipe-film')
+                .getAnimations().some(a => a.animationName === 'pipe-finish'
+                    && a.playState === 'running' && a.currentTime < 1000)""", timeout=2000)
+            assert dialog.locator("#ratingModalTitle").text_content() == cards.nth(i).locator(".pipe-title").text_content()
             film.locator("button").click()
             assert film.evaluate("""el => el.getAnimations({subtree:true})
                 .some(a => a.playState === 'running')""")
