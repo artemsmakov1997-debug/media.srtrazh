@@ -45,7 +45,6 @@ body #pipelineGrid .pipeline-card:hover {
 }
 .pipeline-card .pipe-step {color:#acbdc8;}
 .pipeline-card .pipe-title {color:#f3f8fc;}
-.pipeline-card .pipe-text {color:#acbdc8;}
 .pipeline-card .pipe-num {color:#22d3ee;}
 .pipeline-card .pipe-more {
   border-color:rgba(75,181,208,.37);

@@ -117,6 +117,32 @@ def public_ui(browser, base, site):
         assert max(tops) - min(tops) <= 1.5, tops
         assert numbers.all_inner_texts() == ["/01", "/02", "/03"]
 
+        # A highlighted step owns the only running scene. On phones the same
+        # illustration belongs to the selected details dialog.
+        cards = page.locator("#pipelineGrid .pipeline-card")
+        scenes = cards.locator(".pipe-film > svg")
+        assert cards.locator(".pipe-film:visible").count() == 3
+        for i in range(3):
+            cards.nth(i).locator(".pipe-film.playing").wait_for(timeout=6000)
+            assert page.locator(".pipe-film.playing").count() == 1
+            assert cards.nth(i).evaluate("""card => card.classList.contains('is-active')
+                && card.querySelector('.pipe-film').getAnimations({subtree:true}).length > 0""")
+        cards.first.locator(".pipe-film button").click()
+        assert cards.first.locator(".pipe-film.playing").is_visible()
+        assert page.locator(".pipe-film.playing").count() == 1
+        page.set_viewport_size({"width": 375, "height": 780})
+        assert cards.locator(".pipe-film:visible").count() == 0
+        dialog = page.locator("#ratingModal")
+        for i in range(3):
+            cards.nth(i).locator(".pipe-more").click()
+            scene = dialog.locator(".pipe-film.playing > svg")
+            scene.wait_for()
+            assert scene.get_attribute("aria-label") == scenes.nth(i).get_attribute("aria-label")
+            assert page.locator(".pipe-film.playing").count() == 1
+            assert scene.evaluate("el => el.getBoundingClientRect().right <= innerWidth")
+            page.keyboard.press("Escape")
+            assert dialog.locator(".pipe-film").count() == 0
+        page.set_viewport_size({"width": 1280, "height": 900})
 
         page.goto(base+"/index.html")
         # The favicon is shared by all public pages and rendered at every

@@ -1,0 +1,105 @@
+/* Each scene is also a complete still when motion is disabled. */
+.pipe-film {
+  position: relative;
+  margin: 6px auto 12px;
+  width: 100%;
+  max-width: 430px;
+  overflow: hidden;
+  border: 1px solid #26465a;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse at 50% 40%, #15496445, transparent 75%),
+    radial-gradient(circle, #84ccea19 .8px, transparent 1px) 0 0 / 14px 14px,
+    #071522;
+}
+.pipe-film > svg {
+  display: block;
+  width: 100%;
+  fill: #ebf7ff;
+  font: 600 14px Inter, Arial, sans-serif;
+}
+.pipe-film .sheet { fill: #112b40; stroke: #376078; }
+.pipe-film .ink {
+  fill: none;
+  stroke: #64e8fa;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 1.65;
+}
+.pipe-film .docs { fill: #42637a; stroke: #668aa1; stroke-linejoin: round; }
+.pipe-film .hit { fill: #ffce5d; stroke: #ffe198; }
+.pipe-film .markup, .pipe-film .scan { opacity: 0; }
+.pipe-film button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  color: #a2c9dc;
+  background: none;
+  border: 0;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.pipe-film button svg {
+  position: absolute;
+  right: 2%;
+  bottom: 4%;
+  width: 6%;
+  min-width: 14px;
+}
+.pipe-film button:focus-visible { outline: 2px solid #75f3ff; outline-offset: -3px; }
+.pipe-film button:hover { color: #75f3ff; }
+#ratingModal .pipe-film { margin: 0 auto 18px; }
+@media (max-width:767px) {
+  #pipelineGrid .pipe-film { display: none; }
+}
+@media (max-width:360px) {
+  body #pipelineGrid .pipeline-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 6px;
+  }
+  #pipelineGrid .pipe-more { grid-column: 2; grid-row: 1 / 3; }
+}
+@media (min-width:768px) {
+  #ratingModal .pipe-film { display: none; }
+  #pipelineGrid .pipe-title { margin-bottom: auto; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .pipe-film button { display: none; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .pipe-film.playing .arrive { animation: pipe-arrive .56s cubic-bezier(.16,.78,.26,1) var(--at,0s) backwards; }
+  .pipe-film.playing .trace path { animation: pipe-trace .75s ease-in-out var(--at) backwards; }
+  .pipe-film.playing .markup { animation: pipe-clean 1s 1.55s; }
+  .pipe-film.playing .highlight { animation: pipe-highlight .55s ease-out var(--at) backwards; transform-box: fill-box; }
+  .pipe-film.playing .scan { animation: pipe-scan 2.45s linear; }
+  .pipe-film.playing .hit { animation: pipe-hit .38s ease-out var(--at) backwards; }
+  .pipe-film.playing .share { animation: pipe-share 1.05s 1.65s ease-in-out backwards; }
+}
+@keyframes pipe-arrive {
+  from { opacity: 0; transform: translateY(7px); }
+}
+@keyframes pipe-trace {
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+}
+@keyframes pipe-clean {
+  0%, 60% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes pipe-scan {
+  from { transform: translateY(0); }
+  12%, 88% { opacity: .9; }
+  to { transform: translateY(76px); }
+}
+@keyframes pipe-highlight {
+  from { transform: scaleX(0); }
+}
+@keyframes pipe-hit {
+  from { fill: #42637a; stroke: #668aa1; }
+}
+@keyframes pipe-share {
+  from { stroke-dasharray: 0 100; }
+}
