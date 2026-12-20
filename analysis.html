@@ -311,10 +311,10 @@
 <link rel="stylesheet" href="analysis-surfaces.css?v=shared-publication-ui-20261027">
 <script src="analysis-layout.js?v=visible-filters-20261024" defer></script>
 <link rel="stylesheet" href="publication-ui.css?v=20261027-1">
-<link rel="stylesheet" href="pro-analysis.css?v=20261211-reading"><script src="pro-analysis.js?v=20261211-reading" defer></script>
-<link rel="stylesheet" href="photo-context.css?v=20261211">
-<script src="photo-context-core.js?v=20261130" defer></script>
-<script src="photo-context.js?v=20261211" defer></script></head>
+<link rel="stylesheet" href="pro-analysis.css?v=pro-scan1"><script src="pro-analysis.js?v=pro-scan1" defer></script>
+<link rel="stylesheet" href="photo-context.css?v=scan1">
+<script src="photo-context-core.js?v=scan1" defer></script>
+<script src="photo-context.js?v=scan1" defer></script></head>
 <body>
 <header class="site-header">
   <div class="header-inner">
@@ -442,16 +442,28 @@
     </div>
     <p id="photoState" role="status" aria-live="polite"></p>
     <p id="photoError" class="error" role="alert" hidden></p>
-    <figure id="photoPreview" class="photo-preview" hidden><div class="photo-image-wrap"><img id="photoImage" alt="Загруженное фото для анализа"><div id="photoOverlay" aria-hidden="true"></div></div></figure>
-    <section id="photoResult" class="photo-result" aria-label="Наблюдения по фото" hidden>
-      <section id="photoAI" class="photo-ai" aria-label="Проверка генерации" aria-busy="false">
-        <div class="photo-ai-head"><h3>Проверка генерации <span class="photo-ai-beta">Пилот</span></h3><div class="photo-ai-actions"><button id="photoAIStart" class="pro-button" type="button">Проверить генерацию</button><button id="photoAICancel" class="pro-button" type="button" hidden>Отменить</button></div></div>
-        <p id="photoAINote">Локальная модель. Для первого запуска загружается около 66 МБ; фото остаётся на устройстве.</p>
-        <p id="photoAIState" role="status" aria-live="polite"></p>
-        <div id="photoAIOutput"></div>
+    <div class="photo-workspace">
+      <figure id="photoPreview" class="photo-preview" hidden>
+        <div class="photo-image-wrap">
+          <img id="photoImage" alt="Загруженное фото для анализа">
+          <div id="photoOverlay"></div>
+          <div class="photo-sweep" aria-hidden="true"></div>
+        </div>
+        <figcaption class="photo-tools" hidden>
+          <button type="button" id="photoReplay">Повторить анимацию</button>
+          <button type="button" id="photoOriginal" aria-pressed="false">Скрыть метки</button>
+        </figcaption>
+      </figure>
+      <section id="photoResult" class="photo-result" aria-label="Наблюдения по фото" hidden>
+        <div id="photoFindings"></div>
+        <p class="photo-limitations">Особенности кадра требуют проверки и не доказывают манипуляцию или намерение редакции. Фото обрабатывается на вашем устройстве.</p>
       </section>
-      <div id="photoFindings"></div>
-      <p class="photo-limitations">Особенности кадра требуют проверки и не доказывают манипуляцию или намерение редакции. Фото обрабатывается на вашем устройстве.</p>
+    </div>
+    <section id="photoAI" hidden class="photo-ai" aria-label="Проверка генерации" aria-busy="false">
+      <div class="photo-ai-head"><h3>Проверка генерации <span class="photo-ai-beta">Пилот</span></h3><div class="photo-ai-actions"><button id="photoAIStart" class="pro-button" type="button">Проверить генерацию</button><button id="photoAICancel" class="pro-button" type="button" hidden>Отменить</button></div></div>
+      <p id="photoAINote">Локальная модель. Для первого запуска загружается около 66 МБ; фото остаётся на устройстве.</p>
+      <p id="photoAIState" role="status" aria-live="polite"></p>
+      <div id="photoAIOutput"></div>
     </section>
   </section>
 </main>

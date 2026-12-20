@@ -1,6 +1,6 @@
 /* Decode and inspect only local files, away from the page's UI thread. */
 'use strict';
-importScripts('photo-context-core.js?v=20261130');
+importScripts('photo-context-core.js?v=scan1');
 let pixels=null;
 addEventListener('message',async event=>{
  const {id,action,file,faces,poses,faceStatus}=event.data||{};

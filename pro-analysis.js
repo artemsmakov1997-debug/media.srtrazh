@@ -28,7 +28,8 @@
   const empty = (target, text) => target.replaceChildren(node('p', text, 'pro-empty'));
   const normalize = value => String(value || '').normalize('NFKC').toLowerCase().replace(/ё/g, 'е');
   const searchField = (id, label) => {
-    const field = node('label', label), input = node('input'); input.type = 'search'; input.id = id;
+    const field = node('label', undefined, 'pro-search'), input = node('input');
+    input.type = 'search'; input.id = id; input.placeholder = label; input.setAttribute('aria-label', label);
     input.autocomplete = 'off'; field.append(input); return {field, input};
   };
   const comparisonNote = 'Фрагмент, на котором основано описание смыслового акцента. Проверьте его по источнику; выделение не доказывает манипуляцию.';
@@ -97,9 +98,9 @@
   const allView = createDialog('proStoryModal');
   const detailView = createDialog('proPublicationModal');
   function openPublication(item) {
-    detailView.title.textContent = item.title || 'Публикация';
+    detailView.title.textContent = item.source || 'Публикация';
     const meta = node('div', undefined, 'pro-meta');
-    meta.append(node('span', item.source), node('time', format(item.published_at)));
+    meta.append(node('time', format(item.published_at)));
     const note = node('p', 'Выделены фрагменты, на которых основано описание акцентов. Сравниваются заголовок и начало сохранённого текста; это не доказательство манипуляции или намерения автора.', 'pro-explanation');
     note.setAttribute('aria-live', 'polite');
     const headline = node('h3', undefined, 'pro-detail-headline');
@@ -127,9 +128,15 @@
     const content = node('div', undefined, 'pro-headline-content');
     if (item.title_source === 'post_excerpt') content.append(node('span', 'Начало поста', 'pro-excerpt-label'));
     content.append(title);
-    if (item.focus) {const focus = node('p', item.focus, 'pro-focus'); focus.title = item.focus_explanation || ''; content.append(focus);}
     content.append(note);
-    cell.append(meta, content, more);
+    const footer = node('div', undefined, 'pro-headline-foot');
+    if (item.focus) {
+      const focus = node('span', item.focus, 'pro-focus');
+      focus.title = item.focus_explanation || '';
+      footer.append(focus);
+    }
+    footer.append(more);
+    cell.append(meta, content, footer);
     return cell;
   }
   function openStory(story) {
@@ -140,127 +147,219 @@
   }
   const stories = document.getElementById('storiesContent');
   const history = document.getElementById('historyContent');
+  function comparison(axes) {
+    const details = node('details', undefined, 'pro-comparison-details');
+    const choices = node('div', undefined, 'pro-axes');
+    const examples = node('div', undefined, 'pro-examples');
+    examples.setAttribute('aria-live', 'polite');
+    function select(axis) {
+      choices.querySelectorAll('button').forEach((choice, i) => choice.setAttribute('aria-pressed', axes[i] === axis));
+      examples.replaceChildren();
+      for (const item of axis.items) {
+        const row = node('div', undefined, 'pro-example');
+        row.append(node('strong', item.source));
+        const text = node('div');
+        text.append(node('span', item.accent));
+        if (item.evidence) {
+          text.append(node('q', item.evidence.quote),
+            node('span', item.evidence.field === 'title' ? 'Заголовок' : 'Начало текста', 'pro-evidence-scope'));
+        }
+        row.append(text);
+        examples.append(row);
+      }
+    }
+    for (const axis of axes) {
+      if (axes.length === 1) choices.append(node('strong', axis.label));
+      else choices.append(button(axis.label, () => select(axis), 'pro-axis'));
+    }
+    select(axes[0]);
+    details.append(node('summary', 'Сравнить акценты по цитатам'), choices, examples);
+    return details;
+  }
+
+  function storyCard(story, items) {
+    const card = node('article', undefined, 'pro-story');
+    const head = node('header', undefined, 'pro-story-heading');
+    const meta = node('div', undefined, 'pro-meta');
+    if (story.topic) meta.append(node('span', story.topic, 'eyebrow'));
+    const count = story.items.length, last = count % 10, hundred = count % 100;
+    const unit = last === 1 && hundred !== 11 ? 'публикация' :
+      last >= 2 && last <= 4 && !(hundred >= 12 && hundred <= 14) ? 'публикации' : 'публикаций';
+    meta.append(node('span', count + ' ' + unit, 'pro-story-count'));
+    head.append(meta, node('h3', story.title));
+    const grid = node('div', undefined, 'pro-grid');
+    for (const item of items.slice(0, 3)) grid.append(headlineCard(item));
+    card.append(head, grid);
+    if (count > 3) {
+      const all = button('Показать все', () => openStory(story), 'pro-show-all');
+      all.setAttribute('aria-haspopup', 'dialog');
+      head.append(all);
+    }
+    if (story.comparison?.length) card.append(comparison(story.comparison));
+    return card;
+  }
+
+  function mountStories(data) {
+    const search = searchField('storySearch', 'Сюжет, СМИ или фраза');
+    const toolbar = node('div', undefined, 'pro-toolbar'), count = node('p', '', 'pro-result-count'), list = node('div');
+    count.setAttribute('role', 'status');
+    toolbar.append(search.field, count);
+    stories.replaceChildren(toolbar, list);
+    function render() {
+      list.replaceChildren();
+      const query = normalize(search.input.value.trim());
+      for (const story of data) {
+        // Keep the matching outlet visible even if it was outside the first three.
+        const matched = item => normalize([item.source, item.title, item.focus].join(' ')).includes(query);
+        if (!normalize([story.title, story.topic].join(' ')).includes(query) && !story.items.some(matched)) continue;
+        const items = query ? [...story.items].sort((a,b) => Number(matched(b)) - Number(matched(a))) : story.items;
+        list.append(storyCard(story, items));
+      }
+      count.textContent = 'Сюжетов: ' + list.childElementCount;
+      if (!list.childElementCount) empty(list, data.length ? 'По этому запросу сюжетов нет. Попробуйте другое название или СМИ.' :
+        'Пока нет достаточно близких политических публикаций с различимыми смысловыми акцентами.');
+    }
+    search.input.addEventListener('input', render);
+    render();
+  }
+
+  function pair(version, compact) {
+    const row = node('div', undefined, 'pro-diff');
+    for (const [key, label, tag] of [['before', 'Было', 'del'], ['after', 'Стало', 'ins']]) {
+      const col = node('div', undefined, 'pro-version'), time = node('time', format(version[key + '_at']));
+      time.title = 'Время фиксации версии сборщиком, а не точный момент правки редакцией';
+      const heading = node('header', undefined, 'pro-version-heading');
+      heading.append(node('strong', label), time);
+      const body = node('p');
+      const segments = version[key];
+      if (!compact) renderSegments(body, segments, tag);
+      else {
+        for (const part of segments.filter(part => part.changed)) {
+          if (body.childNodes.length) body.append(' … ');
+          body.append(node(tag, part.text));
+        }
+        if (!body.childNodes.length) body.append(node('span', key === 'before' ? 'Фрагмент добавлен' : 'Фрагмент удалён', 'muted'));
+      }
+      col.append(heading, body);
+      row.append(col);
+    }
+    return row;
+  }
+
+  function revision(item, versions, initial, compact) {
+    const card = node('article', undefined, 'pro-revision');
+    const head = node('header', undefined, 'pro-revision-head');
+    const meta = node('div', undefined, 'pro-meta');
+    const kind = node('span');
+    meta.append(node('strong', item.source), kind);
+    head.append(meta);
+    const reasons = node('div', undefined, 'pro-revision-reasons');
+    const content = node('div', undefined, 'pro-revision-content');
+    let current = initial;
+    function choose(version) {
+      current = version;
+      kind.textContent = version.kind === 'title' ? 'Заголовок' : 'Текст';
+      reasons.replaceChildren();
+      for (const reason of version.significance.reasons || []) {
+        const tag = node('span', reason.label);
+        tag.title = reason.explanation;
+        reasons.append(tag);
+      }
+      content.replaceChildren();
+      if (version.kind === 'text' && version.title) content.append(node('h3', version.title));
+      content.append(reasons, pair(version, compact.checked));
+    }
+    if (versions.length > 1) {
+      const field = node('div', undefined, 'pro-version-switcher'), select = node('select');
+      select.setAttribute('aria-label', 'Сохранённая версия публикации');
+      versions.forEach((v, index) => {
+        const option = node('option', 'Правка ' + (index + 1) + ' из ' + versions.length + ' · ' + format(v.after_at));
+        option.value = String(index);
+        select.append(option);
+      });
+      select.value = String(versions.indexOf(initial));
+      select.addEventListener('change', () => choose(versions[Number(select.value)]));
+      field.append(select);
+      head.append(field);
+    }
+    choose(initial);
+    const actions = node('footer', undefined, 'pro-source-actions');
+    const follow = item.follow_up;
+    if (follow?.saved_versions_only) {
+      const copy = follow.status === 'details_added'
+        ? 'В сохранённой версии от ' + format(follow.observed_at) + ' распознано новое уточнение причины или последствий. Достоверность сообщения не проверялась.'
+        : follow.status === 'not_observed'
+        ? 'Между ' + format(follow.first_at) + ' и ' + format(follow.observed_at) + ' новое конкретное уточнение в сохранённых версиях не распознано. Оно могло выйти отдельно.' : '';
+      if (copy) {
+        const details = node('details', undefined, 'pro-follow-up-details');
+        details.append(node('summary', 'Уточнения по версиям'), node('p', copy, 'pro-explanation pro-follow-up'));
+        actions.append(details);
+      }
+    }
+    actions.append(link(item.url));
+    card.append(head, content, actions);
+    return {card, refresh: () => choose(current)};
+  }
+  function mountHistory(data) {
+    const filters = node('div', undefined, 'pro-filter'), source = node('select'), kind = node('select');
+    source.id = 'historySource'; kind.id = 'historyKind';
+    const search = searchField('historySearch', 'Найти публикацию');
+    filters.append(search.field);
+    for (const [select, label, options] of [
+      [source, 'Издание', [['', 'Все издания'], ...[...new Set(data.map(x => x.source))].map(x => [x, x])]],
+      [kind, 'Что изменилось', [['', 'Все правки'], ['title', 'Заголовок'], ['text', 'Текст']]]
+    ]) {
+      select.setAttribute('aria-label', label);
+      for (const [value, text] of options) {
+        const opt = node('option', text);
+        opt.value = value;
+        select.append(opt);
+      }
+      filters.append(select);
+    }
+    const list = node('div'), count = node('p', '', 'pro-result-count'), tools = node('div', undefined, 'pro-history-tools');
+    count.setAttribute('role', 'status');
+    const toggle = node('label'), compact = node('input');
+    compact.type = 'checkbox';
+    toggle.append(compact, 'Только изменения');
+    tools.append(count, toggle);
+    const policy = node('details', undefined, 'pro-history-policy');
+    policy.append(node('summary', 'Какие правки здесь показаны'), node('p', 'Содержательные правки меняют числа, даты, участников, результат события, отрицание, уверенность, источник или оценку. Корректура — оформление, пробелы, ё/е, очевидные опечатки и равнозначные варианты записи. Например, «2 → 3 погибших» меняет данные, а «30.11.2026 → 30 ноября 2026» — оформление. Пограничные переформулировки автоматически не показываются. Время означает фиксацию версии сборщиком.'));
+    history.replaceChildren(filters, tools, list, policy);
+    const rows = [];
+    function render() {
+      list.replaceChildren();
+      rows.length = 0;
+      const query = normalize(search.input.value.trim());
+      for (const item of data) {
+        if (source.value && item.source !== source.value) continue;
+        const versions = item.versions.filter(v => v.significance?.kind === 'content' && (!kind.value || v.kind === kind.value));
+        const match = versions.slice().reverse().find(v => normalize([item.source, v.title,
+          ...[v.before, v.after].map(parts => parts.map(p => p.text).join(''))].join(' ')).includes(query));
+        if (!match) continue;
+        const row = revision(item, versions, match, compact);
+        rows.push(row);
+        list.append(row.card);
+      }
+      if (!rows.length) empty(list, data.length ? 'Публикаций с такими правками не найдено. Измените запрос или фильтры.' :
+        'Значимых правок пока не зафиксировано. Корректура и изменения без достаточных содержательных оснований здесь не показываются.');
+      count.textContent = 'Публикаций: ' + rows.length;
+    }
+    compact.addEventListener('change', () => rows.forEach(row => row.refresh()));
+    source.addEventListener('change', render);
+    kind.addEventListener('change', render);
+    search.input.addEventListener('input', render);
+    render();
+  }
+
   async function load() {
     try {
       const response = await fetch('data/pro.json', {cache: 'no-store'});
       if (!response.ok) throw Error();
       const data = await response.json();
       if (data.schema_version !== 'pro-evidence-2.0' || !Array.isArray(data.stories) || !Array.isArray(data.history)) throw Error();
-      const storySearch = searchField('storySearch', 'Сюжет, СМИ или ключевая фраза');
-      const storyToolbar = node('div', undefined, 'pro-toolbar'), storyCount = node('p', '', 'pro-result-count'), storyList = node('div');
-      storyCount.setAttribute('aria-live', 'polite');storyToolbar.append(storySearch.field, storyCount);
-      stories.replaceChildren(storyToolbar, storyList);
-      function renderStories() {
-      storyList.replaceChildren();let visible = 0;
-      for (const story of data.stories) {
-        const query = normalize(storySearch.input.value);
-        if (query && !normalize([story.title, story.topic, ...story.items.map(item => [item.source, item.title, item.focus].join(' '))].join(' ')).includes(query)) continue;
-        visible++;
-        const card = node('article', undefined, 'pro-story');
-        const head = node('header', undefined, 'pro-story-heading');
-        const meta = node('div', undefined, 'pro-meta');
-        if (story.topic) meta.append(node('span', story.topic, 'eyebrow'));
-        meta.append(node('span', '', 'pro-story-count'));
-        // Russian publication forms, independent of browser unit translations.
-        const count = story.items.length, last = count % 10, hundred = count % 100;
-        meta.lastChild.textContent = count + ' ' + (last === 1 && hundred !== 11 ? 'публикация' : last >= 2 && last <= 4 && !(hundred >= 12 && hundred <= 14) ? 'публикации' : 'публикаций');
-        head.append(meta, node('h3', story.title));
-        const grid = node('div', undefined, 'pro-grid');
-        for (const item of story.items.slice(0, 3)) grid.append(headlineCard(item));
-        card.append(head, grid);
-        if (story.comparison?.length) {
-          const details = node('details', undefined, 'pro-comparison-details');
-          details.append(node('summary', 'Сравнить смысловые акценты'));
-          for (const axis of story.comparison) {
-            const section = node('section'); section.append(node('h4', axis.label));
-            for (const item of axis.items) {
-              const paragraph = node('p'); paragraph.append(node('strong', item.source + ': '), document.createTextNode(item.accent));
-              if (item.evidence) paragraph.append(node('q', item.evidence.quote), node('span', item.evidence.field === 'title' ? 'Заголовок' : 'Начало текста', 'pro-evidence-scope'));
-              section.append(paragraph);
-            }
-            details.append(section);
-          }
-          card.append(details);
-        }
-        if (story.items.length > 3) {
-          const actions = node('div', undefined, 'pro-story-actions');
-          const all = button('Показать все', () => openStory(story), 'pro-show-all');
-          all.setAttribute('aria-haspopup', 'dialog'); actions.append(all); card.append(actions);
-        }
-        storyList.append(card);
-      }
-      storyCount.textContent = 'Сюжетов: ' + visible;
-      if (!visible) empty(storyList, data.stories.length ? 'По этому запросу сюжетов нет. Попробуйте другое название или СМИ.' : 'Пока нет достаточно близких политических публикаций с различимыми смысловыми акцентами. Разные слова сами по себе не создают сравнение.');
-      }
-      storySearch.input.addEventListener('input', renderStories);renderStories();
-      const filters = node('div', undefined, 'pro-filter'), source = node('select'), kind = node('select');
-      source.id = 'historySource'; kind.id = 'historyKind';
-      for (const [select, label, options] of [
-        [source, 'Издание', [['', 'Все издания'], ...[...new Set(data.history.map(x => x.source))].map(x => [x, x])]],
-        [kind, 'Что изменилось', [['', 'Все значимые правки'], ['title', 'Изменён заголовок'], ['text', 'Изменён текст']]]
-      ]) {
-        const field = node('label', label);
-        for (const [value, text] of options) { const opt = node('option', text); opt.value = value; select.append(opt); }
-        field.append(select); filters.append(field);
-      }
-      const historySearch = searchField('historySearch', 'Найти публикацию'); filters.append(historySearch.field);
-      const list = node('div'), historyCount = node('p', '', 'pro-result-count');historyCount.setAttribute('aria-live', 'polite');
-      const policy = node('details', undefined, 'pro-history-policy');
-      policy.append(node('summary', 'Какие правки здесь показаны'), node('p', 'Содержательные правки меняют числа, даты, участников, результат события, отрицание, уверенность, источник или оценку. Корректура — оформление, пробелы, ё/е, очевидные опечатки и равнозначные варианты записи. Например, «2 → 3 погибших» меняет данные, а «30.11.2026 → 30 ноября 2026» — оформление. Пограничные переформулировки автоматически не показываются. Время означает фиксацию версии сборщиком.'));
-      history.replaceChildren(filters, historyCount, list, policy);
-      const pair = v => {
-        const row = node('div', undefined, 'pro-diff');
-        for (const [key, label, tag] of [['before', 'Было', 'del'], ['after', 'Стало', 'ins']]) {
-          const col = node('div', undefined, 'pro-version'), time = node('time', format(v[key + '_at']));
-          time.title = 'Время фиксации версии сборщиком, а не точный момент правки редакцией';
-          const heading = node('header', undefined, 'pro-version-heading');heading.append(node('strong', label), time); col.append(heading);
-          const body = node('p'); renderSegments(body, v[key], tag); col.append(body); row.append(col);
-        }
-        return row;
-      };
-      function renderHistory() {
-        list.replaceChildren();
-        for (const item of data.history) {
-          const versions = item.versions.filter(v => v.significance?.kind === 'content' && (!kind.value || v.kind === kind.value));
-          if ((source.value && item.source !== source.value) || !versions.length) continue;
-          if (historySearch.input.value && !normalize(item.source + ' ' + versions.map(v => [v.title, ...(v.before || []).map(p=>p.text), ...(v.after || []).map(p=>p.text)].join(' ')).join(' ')).includes(normalize(historySearch.input.value))) continue;
-          const current = versions.at(-1), card = node('article', undefined, 'pro-revision'), meta = node('div', undefined, 'pro-meta');
-          meta.append(node('span', item.source + ' · ' + (current.kind === 'title' ? 'Изменён заголовок' : 'Уточнён текст')), node('time', format(current.after_at)));
-          const reasons = node('div', undefined, 'pro-revision-reasons');
-          for (const reason of current.significance.reasons || []) {
-            const tag = node('span', reason.label); tag.title = reason.explanation; reasons.append(tag);
-          }
-          const content = node('div', undefined, 'pro-revision-content');
-          function choose(version) {
-            meta.firstChild.textContent = item.source + ' · ' + (version.kind === 'title' ? 'Изменён заголовок' : 'Изменён текст');
-            meta.lastChild.textContent = format(version.after_at);reasons.replaceChildren();
-            for (const reason of version.significance.reasons || []) {const tag = node('span', reason.label);tag.title = reason.explanation;reasons.append(tag);}
-            content.replaceChildren();if (version.kind === 'text') content.append(node('h3', version.title));
-            content.append(reasons, pair(version));
-          }
-          card.append(meta);
-          if (versions.length > 1) {
-            const field = node('label', 'Сохранённая версия', 'pro-version-switcher'), select = node('select');
-            select.setAttribute('aria-label', 'Сохранённая версия публикации');
-            versions.forEach((v, index) => {const option = node('option', format(v.after_at) + ' · ' + (v.kind === 'title' ? 'Заголовок' : 'Текст'));option.value = String(index);select.append(option);});
-            select.value = String(versions.length - 1);select.addEventListener('change', () => choose(versions[Number(select.value)]));
-            field.append(select);card.append(field);
-          }
-          choose(current);card.append(content);
-          if (item.follow_up?.saved_versions_only) {
-            const follow = item.follow_up;
-            const copy = follow.status === 'details_added'
-              ? 'В сохранённой версии от ' + format(follow.observed_at) + ' распознано новое уточнение причины или последствий. Достоверность сообщения не проверялась.'
-              : follow.status === 'not_observed'
-              ? 'Между ' + format(follow.first_at) + ' и ' + format(follow.observed_at) + ' новое конкретное уточнение в сохранённых версиях не распознано. Оно могло выйти отдельно.' : '';
-            if (copy) {const details = node('details', undefined, 'pro-follow-up-details');details.append(node('summary', 'Уточнения по версиям'), node('p', copy, 'pro-explanation pro-follow-up'));card.append(details);}
-          }
-          const actions = node('footer', undefined, 'pro-source-actions'); actions.append(link(item.url)); card.append(actions); list.append(card);
-        }
-        if (!list.children.length) empty(list, 'Значимых правок по выбранным условиям пока не зафиксировано. Корректура и изменения без достаточных содержательных оснований здесь не показываются.');
-        historyCount.textContent = 'Публикаций с правками: ' + list.querySelectorAll('.pro-revision').length;
-      }
-      source.addEventListener('change', renderHistory); kind.addEventListener('change', renderHistory);historySearch.input.addEventListener('input', renderHistory); renderHistory();
+      mountStories(data.stories);
+      mountHistory(data.history);
     } catch {
       for (const target of [stories, history]) {
         empty(target, 'Данные сейчас недоступны. Повторить загрузку можно кнопкой ниже.');

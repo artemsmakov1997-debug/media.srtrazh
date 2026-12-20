@@ -38,14 +38,25 @@ j.setUint32(56, 0xffffff, true); assert.equal(core.headerInfo(jpeg.buffer).captu
 const flat=(value,width=200,height=200)=>({width,height,data:Uint8ClampedArray.from({length:width*height*4},(_,i)=>i%4===3?255:value)});
 assert.deepEqual(core.analyseVisual(flat(100)).signals,[]);
 assert.equal(core.analyseVisual(flat(0)).signals[0].id,'dark');
+const split=flat(0);
+split.data.fill(255,200*100*4);
+const mixed=core.analyseVisual(split);
+assert.deepEqual(mixed.signals.map(s=>s.id),['dark','bright']);
+assert.ok(mixed.exposure.mask[2]>mixed.exposure.mask[0]);
+assert.ok(mixed.exposure.mask.at(-4)>mixed.exposure.mask.at(-2));
+assert.equal(core.analyseVisual(flat(100)).exposure,null);
 assert.equal(core.analyseVisual(flat(255)).signals[0].id,'bright');
 // A dark skin-tone-like flat midtone alone is not a lighting finding.
 assert.deepEqual(core.analyseVisual(flat(48)).signals,[]);
 const points=Array.from({length:468},(_,i)=>({x:i%2?.25:.75,y:i%3?.25:.75,z:0}));
 points[61]={x:.35,y:.55};points[291]={x:.65,y:.55};points[13]={x:.5,y:.52};points[14]={x:.5,y:.58};
+for(const i of [0,17,37,267,84,314])points[i]={x:.5,y:.55};
 const pose=[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]];
 let result=core.analyseVisual(flat(100),[points],[pose]);
 assert.equal(result.faces.length,1);assert.equal(result.signals[0].id,'mouth');
+const lips=result.signals[0].region;
+assert.ok(lips.width<result.faces[0].box.width&&lips.height<result.faces[0].box.height*.4);
+assert.ok(lips.x<.35&&lips.x+lips.width>.65&&lips.y<.52&&lips.y+lips.height>.58);
 assert.ok(!result.signals.some(s=>['yaw','pitch','roll'].includes(s.id)));
 points[14]={x:.5,y:.521};assert.deepEqual(core.analyseVisual(flat(100),[points],[pose]).signals,[]);
 const a=Math.PI/4,turned=[[Math.cos(a),0,Math.sin(a),0],[0,1,0,0],[-Math.sin(a),0,Math.cos(a),0],[0,0,0,1]];
