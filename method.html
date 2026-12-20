@@ -1333,7 +1333,7 @@
   <link rel="stylesheet" href="support-hover.css?v=20261013-2">
   <link rel="stylesheet" href="method-surfaces.css?v=rating-palette-deep-20261028">
 
-<link rel="stylesheet" href="method-films.css?v=2">
+<link rel="stylesheet" href="method-films.css?v=4">
 <style id="method-pipeline-number-alignment">
   /* Desktop: the three footer numerals share the same baseline regardless of text length. */
   @media (min-width:768px) {
@@ -1387,6 +1387,9 @@
     <!-- One set of materials for the cards and the mobile details dialog. -->
     <svg aria-hidden="true" width="0" height="0" style="position:absolute">
       <defs>
+        <linearGradient id="pipeGlass" x2=".35" y2="1">
+          <stop stop-color="#11364a"/><stop offset="1" stop-color="#081624"/>
+        </linearGradient>
         <linearGradient id="pipeWing" x1=".26" y1=".33" x2="1" y2="1">
           <stop stop-color="#fff"/><stop offset=".52" stop-color="#c5eeff"/>
           <stop offset="1" stop-color="#55b5dc"/>
@@ -1422,7 +1425,7 @@
         <div class="pipe-step">шаг 01</div>
         <div class="pipe-title">Сбор и подготовка</div>
         <div class="pipe-film pipe-sources">
-          <svg viewBox="0 0 312 180" role="img" aria-label="Собираем публикации с сайтов и из Telegram. Повтор одного текста на обеих площадках издания считается один раз.">
+          <svg viewBox="0 0 312 180" role="img" aria-label="Получаем из Telegram заголовок «Рынок ждёт неизбежный крах». Повтор одного текста на обеих площадках издания считается один раз.">
             <g class="pipe-earth">
               <image href="method-globe.svg" x="85" y="12" width="116" height="116"/>
               <g transform="translate(116 51)">
@@ -1457,7 +1460,17 @@
         <div class="pipe-title">Анализ и оценка</div>
         <div class="pipe-film pipe-review">
           <svg viewBox="0 0 312 180" role="img" aria-label="В заголовке «Рынок ждёт неизбежный крах» фраза «неизбежный крах» выделена как возможный признак запугивания.">
+            <g class="pipe-standby" opacity="0">
+              <path d="M56 59V39H76M236 39H256V59M256 88V108H236M76 108H56V88" fill="none" stroke="#44dbed" stroke-width="2"/>
+              <path d="M56 74H256" stroke="#44dbed" opacity=".48"/>
+              <text x="156" y="157">Ждём новость</text>
+            </g>
+            <g class="pipe-reviewed" opacity="0">
+              <circle cx="156" cy="73" r="37" fill="#481924" stroke="#f56069"/>
+              <path d="M156 55V76M156 91V92" stroke="#ff9a9f" stroke-width="8" stroke-linecap="round"/>
+            </g>
             <g class="pipe-headline">
+              <rect class="pipe-glass" x="9" y="23" width="294" height="100" rx="14" fill="url(#pipeGlass) #0b2031"/>
               <text x="156" y="60">Рынок ждёт</text>
               <text x="156" y="97">неизбежный крах</text>
               <g class="pipe-selection">
@@ -1470,7 +1483,7 @@
               <text class="pipe-caption" x="164" y="157">Признак запугивания</text>
             </g>
           </svg>
-          <div class="pipe-beam" aria-hidden="true"></div>
+          <div class="pipe-sweep" aria-hidden="true"><div class="pipe-beam"></div></div>
         </div>
         <div class="pipe-num">/02</div>
         <button class="pipe-more" data-pipeline-id="1" type="button">Подробнее</button>
@@ -1480,7 +1493,7 @@
         <div class="pipe-step">шаг 03</div>
         <div class="pipe-title">Рейтинг и архив</div>
         <div class="pipe-film pipe-rating">
-          <svg viewBox="0 0 312 180" role="img" aria-label="Пример за 24 часа. В трёх из десяти публикаций есть признаки. Рейтинг издания составляет 30 процентов. Публикации доступны в архиве.">
+          <svg viewBox="0 0 312 180" role="img" aria-label="Пример за 24 часа. До проверки признаки были у двух публикаций из девяти. Новость «Рынок ждёт неизбежный крах» становится третьей из десяти с признаками. Рейтинг издания составляет 30 процентов. Публикации доступны в архиве.">
             <g transform="translate(156 66) scale(1 .8)" fill="none" stroke-width="15">
               <circle cy="13" r="59" stroke="url(#pipeTrackSide) #0b334c"/>
               <circle class="pipe-sector" cy="13" r="59" pathLength="100" stroke="#af5a0b" transform="rotate(-90 0 13)"/>
@@ -1493,10 +1506,11 @@
                 <circle class="pipe-sector" r="66" pathLength="100" stroke="#fff4b1" stroke-width="1.5"/>
               </g>
             </g>
-            <text class="pipe-period" x="156" y="159" opacity="0">За 24 часа</text>
+            <text class="pipe-before" x="156" y="159" opacity="0">2 из 9 с признаками</text>
             <text class="pipe-caption" x="156" y="159">3 из 10 с признаками</text>
           </svg>
           <div class="pipe-value" aria-hidden="true">%</div>
+          <div class="pipe-increment" aria-hidden="true">+1</div>
         </div>
         <div class="pipe-num">/03</div>
         <button class="pipe-more" data-pipeline-id="2" type="button">Подробнее</button>
@@ -1733,6 +1747,7 @@
     </div>
     <div class="modal-body">
       <div id="pipeDialogFilm"></div>
+      <button id="pipeContinue" type="button"></button>
       <p class="modal-desc" id="ratingModalDesc"></p>
       <div class="scale-row" id="ratingModalScale"></div>
     </div>
@@ -1763,18 +1778,45 @@
     });
   }
 
-  /* Play one pass in order. A replay only runs the selected step. */
+  /* The same headline travels from the source through review to the rating. */
   var pipeGrid = document.getElementById('pipelineGrid');
   var pipeCards = pipeGrid.querySelectorAll('.pipeline-card');
   var smallPipeline = window.matchMedia('(max-width:767px)');
   var stillPipeline = window.matchMedia('(prefers-reduced-motion:reduce)');
-  var pipeTimer;
+  var pipeOpener;
+  var pipeContinue = document.getElementById('pipeContinue');
+  var headline = pipeGrid.querySelector('.pipe-headline');
+
+  // Use one drawing for all three frames, including the highlighted span.
+  pipeGrid.querySelectorAll('.pipe-sources, .pipe-rating').forEach(function (film) {
+    var layer = film.querySelector('svg').cloneNode(false);
+    layer.removeAttribute('role');
+    layer.removeAttribute('aria-label');
+    layer.setAttribute('aria-hidden', 'true');
+    layer.classList.add('pipe-transfer');
+    layer.append(headline.cloneNode(true));
+    film.append(layer);
+  });
+
+  // Express travel in frame widths so CSS zoom and browser scale cancel out.
+  function measurePipeline() {
+    if (smallPipeline.matches) return;
+    var boxes = Array.from(pipeCards, function (card) {
+      return card.querySelector('svg[role="img"]').getBoundingClientRect();
+    });
+    pipeCards.forEach(function (card, i) {
+      if (boxes[i + 1] && boxes[i].width) {
+        card.style.setProperty('--travel', (boxes[i + 1].x - boxes[i].x) / boxes[i].width * 100 + '%');
+      }
+    });
+  }
+  new ResizeObserver(measurePipeline).observe(pipeGrid);
   var pipeVisible = false;
   var pipeNext = 0;
   var pipeDialogStep = null;
 
   function stopPipeline() {
-    clearTimeout(pipeTimer);
+    delete pipeGrid.dataset.current;
     pipeCards.forEach(function (card) {
       card.classList.remove('is-active');
       card.querySelector('.pipe-film').classList.remove('playing');
@@ -1788,15 +1830,22 @@
     });
   }
 
-  function playStep(index, sequence) {
+  function playStep(index) {
     if (stillPipeline.matches) return;
+    measurePipeline();
+    pipeNext = index;
+    pipeGrid.dataset.current = index;
     pipeCards[index].classList.add('is-active');
     playFilm(pipeCards[index].querySelector('.pipe-film'));
-    pipeTimer = setTimeout(function () {
-      pipeNext = sequence ? index + 1 : pipeCards.length;
-      syncPipeline();
-    }, 4500);
   }
+
+  // Wait for the card to land, even when a frame is delayed on a slower device.
+  pipeGrid.addEventListener('animationend', function (event) {
+    if (!pipeCards[pipeNext] || !pipeCards[pipeNext].contains(event.target)) return;
+    if (event.animationName !== 'pipe-pass' && event.animationName !== 'pipe-finish') return;
+    pipeNext++;
+    syncPipeline();
+  });
 
   function syncPipeline() {
     var slot = document.getElementById('pipeDialogFilm');
@@ -1807,19 +1856,23 @@
       if (smallPipeline.matches) {
         var film = pipeCards[pipeDialogStep].querySelector('.pipe-film').cloneNode(true);
         slot.append(film);
-        film.querySelector('button').onclick = function () { playFilm(film); };
+        var replay = film.querySelector('button');
+        replay.title = 'Повторить анимацию';
+        replay.setAttribute('aria-label', replay.title);
+        replay.onclick = function () { playFilm(film); };
         if (!stillPipeline.matches) playFilm(film);
       }
     } else if (pipeVisible && !smallPipeline.matches && pipeNext < pipeCards.length) {
-      playStep(pipeNext, true);
+      playStep(pipeNext);
     }
   }
 
   pipeCards.forEach(function (card, index) {
     var replay = document.getElementById('pipeReplay').content.cloneNode(true);
     var button = replay.querySelector('button');
-    button.setAttribute('aria-label', 'Повторить анимацию «' + card.querySelector('.pipe-title').textContent + '»');
-    button.onclick = function () { stopPipeline(); playStep(index, false); };
+    button.title = index === 0 ? 'Показать весь путь новости' : 'Повторить с этого шага';
+    button.setAttribute('aria-label', button.title + ' — ' + card.querySelector('.pipe-title').textContent);
+    button.onclick = function () { stopPipeline(); playStep(index); };
     card.querySelector('.pipe-film').append(replay);
   });
   new IntersectionObserver(function (entries) {
@@ -2114,12 +2167,12 @@
   /* ── Pipeline modal ── */
   var pipelineDetails = [
     { label:'шаг 01', title:'Сбор и подготовка',
-      desc:'Система собирает публикации из доступных открытых источников, удаляет техническую разметку и дубликаты, сохраняет данные об издании, времени и ссылке. После этого материалы приводятся к единому формату для анализа.' },
+      desc:'В нашем примере заголовок «Рынок ждёт неизбежный крах» пришёл из Telegram. Система убирает разметку, сохраняет источник, время и ссылку. Если то же СМИ разместило такой же текст на сайте, он учитывается один раз.' },
     { label:'шаг 02', title:'Анализ и оценка',
-      desc:'Рейтинг показывает, в каком проценте публикаций СМИ за последние 24 часа обнаружены спорные формулировки. Например, если признаки найдены в 3 из 10 публикаций, рейтинг составит 30%. Даже если в одном тексте несколько признаков, он учитывается только один раз. Одинаковые тексты сайта и Telegram одного издания также считаются один раз; разные материалы обеих площадок участвуют отдельно.\n\nНайденные признаки не всегда означают манипуляцию: они могут встречаться в цитатах или обсуждениях. Поэтому рейтинг отражает долю публикаций с признаками, а не доказанные манипуляции.',
+      desc:'Фраза «неизбежный крах» подаёт худший исход как предрешённый. Стоит проверить, на чём основан этот прогноз. Признак может встретиться в цитате и сам по себе не доказывает манипуляцию.\n\nРейтинг — доля публикаций с признаками за 24 часа. Если признаки найдены в 3 из 10 материалов, рейтинг составит 30%. Текст с несколькими признаками считаем один раз. Одинаковые тексты на сайте и в Telegram одного СМИ объединяем. Разные публикации учитываем отдельно.',
       scale:[{color:'green',range:'< 25%',label:'Зелёный рейтинг'},{color:'yellow',range:'25–50%',label:'Жёлтый рейтинг'},{color:'red',range:'> 50%',label:'Красный рейтинг'}] },
     { label:'шаг 03', title:'Рейтинг и архив',
-      desc:'Рейтинг использует реальные результаты анализа всей сохранённой выборки за 24 часа, включая сайты и Telegram. Публикации и найденные признаки доступны в разделе анализа; его подборка ограничена 100 карточками и не является базой расчёта рейтинга. Архив показывает реальные публикации из той же подборки, что и раздел анализа.' },
+      desc:'До этой новости признаки были в двух публикациях из девяти (около 22%). Заголовок про «неизбежный крах» стал третьим примером. Теперь это 3 из 10, или 30%.\n\nВ рейтинг входят все собранные за 24 часа публикации СМИ с сайтов и из Telegram после удаления дублей. Архив и раздел анализа показывают до 100 материалов.' },
   ];
 
   var ratingModal      = document.getElementById('ratingModal');
@@ -2132,6 +2185,8 @@
   function openPipelineModal(id) {
     var d = pipelineDetails[id];
     if (!d) return;
+    if (pipeDialogStep === null) pipeOpener = pipeCards[id].querySelector('.pipe-more');
+    pipeContinue.textContent = id === 2 ? 'К началу' : 'Далее → ' + pipelineDetails[id + 1].title;
     ratingModalLabel.textContent = d.label;
     ratingModalTitle.textContent = d.title;
     ratingModalDesc.textContent  = d.desc;
@@ -2155,7 +2210,7 @@
 
   function closeRatingModal() {
     if (pipeDialogStep === null) return;
-    var opener = pipeCards[pipeDialogStep].querySelector('.pipe-more');
+    var opener = pipeOpener;
     pipeDialogStep = null;
     ratingModal.classList.remove('open');
     syncPipeline();
@@ -2169,6 +2224,9 @@
       e.stopPropagation();
       openPipelineModal(Number(btn.dataset.pipelineId));
     });
+  });
+  pipeContinue.addEventListener('click', function () {
+    openPipelineModal((pipeDialogStep + 1) % pipeCards.length);
   });
   rClose.addEventListener('click', closeRatingModal);
   ratingModal.addEventListener('click', function (e) { if (e.target === ratingModal) closeRatingModal(); });

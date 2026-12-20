@@ -120,7 +120,7 @@ def public_ui(browser, base, site):
         # A highlighted step owns the only running scene. On phones the same
         # illustration belongs to the selected details dialog.
         cards = page.locator("#pipelineGrid .pipeline-card")
-        scenes = cards.locator(".pipe-film > svg")
+        scenes = cards.locator('.pipe-film > svg[role="img"]')
         assert cards.locator(".pipe-film:visible").count() == 3
         # Keep the original three in-card viewports, including their aspect ratio.
         frames = scenes.evaluate_all("els => els.map(el => el.getBoundingClientRect())")
@@ -135,6 +135,26 @@ def public_ui(browser, base, site):
             assert page.locator(".pipe-film.playing").count() == 1
             assert cards.nth(i).evaluate("""card => card.classList.contains('is-active')
                 && card.querySelector('.pipe-film').getAnimations({subtree:true}).length > 0""")
+            if i < 2:
+                assert cards.last.locator(".pipe-value").evaluate(
+                    "el => Math.round(parseFloat(getComputedStyle(el).getPropertyValue('--pipe-percent')))") == 22
+                # The headline must pass through the gutter, above both card borders.
+                page.wait_for_function("""i => {
+                    const cards = document.querySelectorAll('#pipelineGrid .pipeline-card');
+                    const headline = cards[i].querySelector('.pipe-glass');
+                    const gap = (cards[i].getBoundingClientRect().right +
+                                 cards[i+1].getBoundingClientRect().left) / 2;
+                    const box = headline.getBoundingClientRect();
+                    if (!(box.left < gap && box.right > gap)) return false;
+                    // The duplicate used for the flight normally ignores pointer input.
+                    headline.style.pointerEvents = 'auto';
+                    const visible = document.elementsFromPoint(gap, box.y + box.height/2).includes(headline);
+                    headline.style.removeProperty('pointer-events');
+                    return visible;
+                }""", arg=i, timeout=6000)
+        page.locator(".pipe-film.playing").wait_for(state="detached", timeout=6000)
+        assert cards.last.locator(".pipe-value").evaluate(
+            "el => getComputedStyle(el).getPropertyValue('--pipe-percent').trim()") == "30"
         cards.first.locator(".pipe-film button").click()
         assert cards.first.locator(".pipe-film.playing").is_visible()
         assert page.locator(".pipe-film.playing").count() == 1
@@ -143,7 +163,7 @@ def public_ui(browser, base, site):
         dialog = page.locator("#ratingModal")
         for i in range(3):
             cards.nth(i).locator(".pipe-more").click()
-            scene = dialog.locator(".pipe-film.playing > svg")
+            scene = dialog.locator('.pipe-film.playing > svg[role="img"]')
             scene.wait_for()
             assert scene.get_attribute("aria-label") == scenes.nth(i).get_attribute("aria-label")
             assert page.locator(".pipe-film.playing").count() == 1
@@ -158,6 +178,13 @@ def public_ui(browser, base, site):
                 .some(a => a.playState === 'running')""")
             page.keyboard.press("Escape")
             assert dialog.locator(".pipe-film").count() == 0
+        cards.first.locator(".pipe-more").click()
+        for i in (1, 2, 0):
+            dialog.locator("#pipeContinue").click()
+            assert (dialog.locator("#ratingModalTitle").text_content()
+                    == cards.nth(i).locator(".pipe-title").text_content())
+            assert dialog.locator(".pipe-film.playing").count() == 1
+        page.keyboard.press("Escape")
         page.emulate_media(reduced_motion="reduce")
         cards.last.locator(".pipe-more").click()
         assert dialog.locator(".pipe-rating").is_visible()

@@ -98,10 +98,10 @@
   opacity: 0;
 }
 
-.pipe-sector { stroke-dasharray: 30 100; }
+.pipe-sector { stroke-dasharray: var(--pipe-percent, 30) 100; }
 @property --pipe-percent {
-  syntax: '<integer>';
-  inherits: false;
+  syntax: '<number>';
+  inherits: true;
   initial-value: 30;
 }
 .pipe-value {
@@ -115,7 +115,7 @@
   letter-spacing: -.045em;
   text-shadow: 0 0 4cqw #ffa31542, 0 .7cqw #75420f;
   font-variant-numeric: tabular-nums;
-  counter-reset: share var(--pipe-percent, 30);
+  counter-reset: share calc(var(--pipe-percent, 30) * 1);
 }
 .pipe-value::before { content: counter(share); }
 
@@ -159,21 +159,116 @@
 @media (prefers-reduced-motion:reduce) {
   .pipe-film button { display: none; }
 }
+/* A single headline is visible during each transfer. Only the current card
+   can paint across the gutter. The controls and scanner stay in their frame. */
+.pipe-glass { stroke: #43d5e5; stroke-width: 1.2; }
+.pipe-transfer, .pipe-sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pipe-sweep { overflow: hidden; }
+.pipe-film > .pipe-transfer { display: none; }
+.pipe-sources .pipe-selection { display: none; }
+.pipe-headline { transform-box: view-box; transform-origin: 50% 40%; }
+.pipe-standby { fill: #b6dce9; }
+.pipe-increment {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font: 900 12cqw Montserrat, sans-serif;
+  color: #ffdd89;
+  text-shadow: 0 0 12px #fbaf4555;
+  opacity: 0;
+}
+#pipeContinue {
+  display: none;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px;
+  margin: 0 auto 16px;
+  border: 1px solid #296779;
+  border-radius: 9px;
+  background: #0c2636;
+  color: #85edf9;
+  font: 600 14px Inter, sans-serif;
+  cursor: pointer;
+}
+@media (max-width:767px) {
+  /* Keep the same screen position when advancing to a longer explanation. */
+  #ratingModal .rating-modal-dialog { height: min(90dvh, 620px); }
+  #pipeContinue { display: block; }
+  #ratingModal .pipe-film { margin-bottom: 10px; }
+  #ratingModal .pipe-sources .pipe-transfer { display: block; }
+}
 @media (prefers-reduced-motion:no-preference) {
   /* Keep completed animations seekable for replay inside the open dialog. */
-  .pipe-film.playing .pipe-earth { animation: pipe-earth 3s cubic-bezier(.22,.62,.25,1) both; }
-  .pipe-film.playing .pipe-ping { animation: pipe-ping 1.2s ease-out var(--delay,.34s) both; }
-  .pipe-film.playing .pipe-flight { animation: pipe-fly 2.5s .28s ease-in-out both; }
-  .pipe-film.playing .pipe-plane { animation: pipe-bank 2.5s .28s ease-in-out both; }
-  .pipe-film.playing .pipe-orbit { animation: pipe-orbit 2.5s .28s ease-in-out both; }
-  .pipe-film.playing .pipe-beam { animation: pipe-sweep 2.2s .35s linear both; }
-  .pipe-film.playing .pipe-selection { animation: pipe-reveal 2.2s .35s linear both; }
-  .pipe-film.playing .pipe-finding { animation: pipe-result .6s 2.32s ease-out both; }
-  .pipe-film.playing .pipe-sector { animation: pipe-sector 2.35s .35s ease-in-out both; }
-  .pipe-film.playing .pipe-value { animation: pipe-count 2.35s .35s ease-in-out both; }
-  .pipe-rating.playing .pipe-period { animation: pipe-period 2.45s ease-in both; }
-  .pipe-rating.playing .pipe-caption { animation: pipe-result .55s 2.5s ease-out both; }
+  .pipe-film.playing .pipe-earth { animation: pipe-earth 1.9s cubic-bezier(.22,.62,.25,1) both; }
+  .pipe-film.playing .pipe-ping { animation: pipe-ping 1s ease-out var(--delay,.34s) both; }
+  .pipe-film.playing .pipe-flight { animation: pipe-fly 1.65s .15s ease-in-out both; }
+  .pipe-film.playing .pipe-plane { animation: pipe-bank 1.65s .15s ease-in-out both; }
+  .pipe-film.playing .pipe-orbit { animation: pipe-orbit 1.65s .15s ease-in-out both; }
+  .pipe-film.playing > .pipe-transfer { display: block; }
+  .pipe-sources.playing .pipe-transfer { animation: pipe-receive .6s 1.55s cubic-bezier(.18,.75,.24,1) both; }
+  .pipe-review.playing .pipe-beam { animation: pipe-sweep 2s .22s linear both; }
+  .pipe-review.playing .pipe-selection { animation: pipe-reveal 2s .22s linear both; }
+  .pipe-review.playing .pipe-finding { animation: pipe-result .5s 2.05s ease-out both; }
+
+  #pipelineGrid .is-active,
+  #pipelineGrid .is-active .pipe-film,
+  #pipelineGrid .is-active .pipe-film > svg {
+    overflow: visible;
+    z-index: 2;
+  }
+  #pipelineGrid .is-active .pipe-sources .pipe-headline,
+  #pipelineGrid .is-active .pipe-review .pipe-headline {
+    animation: pipe-pass 1s 3.45s cubic-bezier(.56,.02,.22,1) both;
+  }
+  #pipelineGrid:is([data-current="0"],[data-current="2"]) .pipe-review .pipe-headline,
+  #pipelineGrid[data-current="0"] .pipe-finding { opacity: 0; }
+  #pipelineGrid[data-current="0"] .pipe-standby,
+  #pipelineGrid[data-current="2"] .pipe-reviewed { opacity: 1; }
+
+  /* Two flagged items among nine before this post, three among ten after it. */
+  #pipelineGrid:is([data-current="0"],[data-current="1"]) .pipe-before { opacity: 1; }
+  #pipelineGrid:is([data-current="0"],[data-current="1"]) .pipe-rating .pipe-caption { opacity: 0; }
+  #pipelineGrid:is([data-current="0"],[data-current="1"]) .pipe-rating { --pipe-percent: 22.222; }
+  #pipelineGrid:is([data-current="0"],[data-current="1"]) .pipe-sector { filter: hue-rotate(110deg); }
+  #pipelineGrid:is([data-current="0"],[data-current="1"]) .pipe-value {
+    color: #80f3c7;
+    text-shadow: 0 0 4cqw #20eeb536;
+  }
+  .pipe-rating.playing .pipe-transfer { animation: pipe-deposit 1.2s ease-in both; }
+  .pipe-rating.playing .pipe-increment { animation: pipe-increment .9s 1s ease-out both; }
+  .pipe-rating.playing .pipe-sector { animation: pipe-sector .4s 1.85s ease-in-out both; }
+  .pipe-rating.playing .pipe-value { animation: pipe-swap 2s linear both; }
+  .pipe-rating.playing .pipe-before { animation: pipe-before 1.45s ease-in both; }
+  .pipe-rating.playing .pipe-caption { animation: pipe-result .55s 2.3s ease-out both; }
+  .pipe-rating.playing { animation: pipe-count 1.15s 1.55s ease-in-out both, pipe-finish 4.5s both; }
 }
+@keyframes pipe-receive {
+  from { opacity: 0; transform: translate(10%, 6%) scale(.36); }
+}
+@keyframes pipe-pass {
+  0% { transform: translateX(0); }
+  48% { transform: translate(calc(var(--travel) * .48), -5%) scale(.9); }
+  to { transform: translateX(var(--travel)); }
+}
+@keyframes pipe-deposit {
+  0%, 40% { transform: scale(1); opacity: 1; }
+  to { transform: translateY(-12%) scale(.06); opacity: 0; }
+}
+@keyframes pipe-increment {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); }
+  35%, 60% { opacity: 1; }
+  to { opacity: 0; transform: translate(-50%, -68%); }
+}
+@keyframes pipe-swap {
+  0%, 35% { opacity: 1; color: #80f3c7; text-shadow: none; }
+  45%, 82% { opacity: 0; }
+}
+@keyframes pipe-finish { 80% { border-color: #1c899f; } to { border-color: #26465a; } }
 @keyframes pipe-earth {
   from { transform: rotate(-18deg) scale(.8); opacity: .35; }
 }
@@ -202,9 +297,9 @@
 @keyframes pipe-result {
   from { opacity: 0; transform: translateY(6px); }
 }
-@keyframes pipe-period {
+@keyframes pipe-before {
   0%, 85% { opacity: 1; }
   to { opacity: 0; transform: translateY(-5px); }
 }
-@keyframes pipe-sector { from { stroke-dasharray: 0 100; } }
-@keyframes pipe-count { from { --pipe-percent: 0; } to { --pipe-percent: 30; } }
+@keyframes pipe-sector { from { filter: hue-rotate(110deg); } }
+@keyframes pipe-count { from { --pipe-percent: 22.222; } to { --pipe-percent: 30; } }
