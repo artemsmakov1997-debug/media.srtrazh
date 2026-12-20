@@ -240,9 +240,9 @@
     text-shadow: 0 0 4cqw #20eeb536;
   }
   .pipe-rating.playing .pipe-transfer { animation: pipe-deposit 1.2s ease-in both; }
-  .pipe-rating.playing .pipe-increment { animation: pipe-increment .9s 1s ease-out both; }
+  .pipe-rating.playing .pipe-increment { animation: pipe-increment .75s 1.05s ease-out both; }
   .pipe-rating.playing .pipe-sector { animation: pipe-sector .4s 1.85s ease-in-out both; }
-  .pipe-rating.playing .pipe-value { animation: pipe-swap 2s linear both; }
+  .pipe-rating.playing .pipe-value { animation: pipe-swap 2.12s linear both; }
   .pipe-rating.playing .pipe-before { animation: pipe-before 1.45s ease-in both; }
   .pipe-rating.playing .pipe-caption { animation: pipe-result .55s 2.3s ease-out both; }
   .pipe-rating.playing { animation: pipe-count 1.15s 1.55s ease-in-out both, pipe-finish 4.5s both; }
@@ -266,7 +266,7 @@
 }
 @keyframes pipe-swap {
   0%, 35% { opacity: 1; color: #80f3c7; text-shadow: none; }
-  45%, 82% { opacity: 0; }
+  45%, 86% { opacity: 0; }
 }
 @keyframes pipe-finish { 80% { border-color: #1c899f; } to { border-color: #26465a; } }
 @keyframes pipe-earth {
