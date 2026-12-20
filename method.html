@@ -1333,7 +1333,7 @@
   <link rel="stylesheet" href="support-hover.css?v=20261013-2">
   <link rel="stylesheet" href="method-surfaces.css?v=rating-palette-deep-20261028">
 
-<link rel="stylesheet" href="method-films.css?v=1">
+<link rel="stylesheet" href="method-films.css?v=2">
 <style id="method-pipeline-number-alignment">
   /* Desktop: the three footer numerals share the same baseline regardless of text length. */
   @media (min-width:768px) {
@@ -1384,6 +1384,32 @@
     <h2 class="section-title">КОНВЕЙЕР АНАЛИЗА <span class="accent">НОВОСТИ</span></h2>
     <div class="section-rule"></div>
 
+    <!-- One set of materials for the cards and the mobile details dialog. -->
+    <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+      <defs>
+        <linearGradient id="pipeWing" x1=".26" y1=".33" x2="1" y2="1">
+          <stop stop-color="#fff"/><stop offset=".52" stop-color="#c5eeff"/>
+          <stop offset="1" stop-color="#55b5dc"/>
+        </linearGradient>
+        <linearGradient id="pipeMark" x2="0" y2="1">
+          <stop stop-color="#61202b"/><stop offset="1" stop-color="#321422"/>
+        </linearGradient>
+        <linearGradient id="pipeTrackSide">
+          <stop stop-color="#2687a6"/><stop offset=".1" stop-color="#104763"/>
+          <stop offset=".35" stop-color="#092b43"/><stop offset=".64" stop-color="#051e32"/>
+          <stop offset=".95" stop-color="#0f5578"/><stop offset="1" stop-color="#07263f"/>
+        </linearGradient>
+        <linearGradient id="pipeTrackFace" x2=".82" y2=".92">
+          <stop stop-color="#7feaf2"/><stop offset=".22" stop-color="#237491"/>
+          <stop offset=".56" stop-color="#10344b"/><stop offset=".85" stop-color="#166281"/>
+          <stop offset="1" stop-color="#39abbc"/>
+        </linearGradient>
+        <linearGradient id="pipeGold" x1="1" x2=".2" y1=".5" y2="1">
+          <stop stop-color="#ffac29"/><stop offset=".45" stop-color="#ffe89b"/>
+          <stop offset=".85" stop-color="#ffb629"/><stop offset="1" stop-color="#ea8310"/>
+        </linearGradient>
+      </defs>
+    </svg>
     <template id="pipeReplay">
       <button type="button" title="Повторить анимацию">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1395,37 +1421,31 @@
       <article class="pipeline-card" data-step="0">
         <div class="pipe-step">шаг 01</div>
         <div class="pipe-title">Сбор и подготовка</div>
-        <div class="pipe-film">
-          <svg viewBox="0 0 312 180" role="img" aria-label="Одинаковый текст одного издания с сайта и из Telegram очищается от разметки и учитывается один раз.">
-            <g class="arrive">
-              <rect class="sheet" x="30" y="18" width="104" height="34" rx="9"/>
-              <g class="ink" transform="translate(55 35)">
-                <circle r="9"/><ellipse rx="4" ry="9"/><path d="M-9 0H9"/>
+        <div class="pipe-film pipe-sources">
+          <svg viewBox="0 0 312 180" role="img" aria-label="Собираем публикации с сайтов и из Telegram. Повтор одного текста на обеих площадках издания считается один раз.">
+            <g class="pipe-earth">
+              <image href="method-globe.svg" x="85" y="12" width="116" height="116"/>
+              <g transform="translate(116 51)">
+                <circle class="pipe-ping" r="4"/>
+                <circle fill="white" r="2.8"/>
               </g>
-              <text x="74" y="40">Сайт</text>
-            </g>
-            <g class="arrive" style="--at:.3s">
-              <rect class="sheet" x="160" y="18" width="122" height="34" rx="9"/>
-              <path fill="#66e4ff" d="M172 35l21-9-4 18-7-6-4 4 1-6 10-7-12 8Z"/>
-              <text x="200" y="40">Telegram</text>
-            </g>
-            <g class="ink trace" style="--at:.7s">
-              <path pathLength="1" d="M82 53v4q0 12 12 12h50q12 0 12 12v4"/>
-              <path pathLength="1" d="M221 53v4q0 12-12 12h-41q-12 0-12 12v4"/>
-            </g>
-            <g class="arrive" style="--at:1.35s">
-              <rect class="sheet" x="42" y="85" width="228" height="77" rx="9"/>
-              <path class="ink" d="M59 102h35m7 0h8"/>
-              <text x="58" y="126">Эксперты считают, что</text>
-              <text x="58" y="146">нас ждёт неизбежный крах</text>
-              <g class="markup" fill="#ffbf86">
-                <text x="120" y="107">&lt;p&gt;</text><text x="167" y="107">&lt;/p&gt;</text>
-              </g>
-              <g class="arrive" style="--at:2.55s">
-                <circle cx="250" cy="102" r="10" fill="#17434c"/>
-                <path class="ink" d="M245 102l4 4 6-8"/>
+              <g transform="translate(162 38)">
+                <circle class="pipe-ping" r="4" style="--delay:.84s"/>
+                <circle fill="white" r="2.8"/>
               </g>
             </g>
+            <path class="pipe-orbit" pathLength="1" d="M98 37C5 80 74 157 188 77"/>
+            <g class="pipe-flight">
+              <g class="pipe-plane">
+                <path fill="#0085c1" d="M-15 2L-9 30L6 15L37-29Z"/>
+                <path fill="#64d8ff" d="M-9 30L-4 9L37-29Z"/>
+                <path fill="#e1fbff" d="M-38-4Q-42-6-36-8L36-31L-15 3Z"/>
+                <path fill="url(#pipeWing) #edfbff" d="M-15 3L36-31Q40-32 38-27L26 28Q25 32 21 29L-5 9L28-23Z"/>
+                <path fill="#a9e3ff" d="M-5 9L37-30L4 13L23 29Z"/>
+                <path fill="#58c5ed" d="M24 30L38-27L26 28Z"/>
+              </g>
+            </g>
+            <text class="pipe-caption" x="156" y="159">Сайты и Telegram</text>
           </svg>
         </div>
         <div class="pipe-num">/01</div>
@@ -1435,36 +1455,22 @@
       <article class="pipeline-card" data-step="1">
         <div class="pipe-step">шаг 02</div>
         <div class="pipe-title">Анализ и оценка</div>
-        <div class="pipe-film">
-          <svg viewBox="0 0 312 180" role="img" aria-label="Анализатор выделяет «Эксперты считают» как размытый источник и «неизбежный крах» как возможное запугивание. Оба фрагмента требуют проверки.">
-            <rect class="sheet" x="18" y="50" width="276" height="80" rx="10"/>
-            <g class="highlight" style="--at:.8s">
-              <rect x="34" y="61" width="165" height="26" rx="5" fill="#105366"/>
+        <div class="pipe-film pipe-review">
+          <svg viewBox="0 0 312 180" role="img" aria-label="В заголовке «Рынок ждёт неизбежный крах» фраза «неизбежный крах» выделена как возможный признак запугивания.">
+            <g class="pipe-headline">
+              <text x="156" y="60">Рынок ждёт</text>
+              <text x="156" y="97">неизбежный крах</text>
+              <g class="pipe-selection">
+                <rect fill="url(#pipeMark) #481924" x="22" y="69" width="268" height="39" rx="8"/>
+                <text x="156" y="97">неизбежный крах</text>
+              </g>
             </g>
-            <g class="highlight" style="--at:1.95s">
-              <rect x="120" y="93" width="160" height="26" rx="5" fill="#583c21"/>
-            </g>
-            <g font-size="16">
-              <text x="41" y="80" textLength="151" lengthAdjust="spacingAndGlyphs">Эксперты считают</text>
-              <text x="193" y="80">, что</text>
-              <text x="41" y="112" textLength="74" lengthAdjust="spacingAndGlyphs">нас ждёт</text>
-              <text x="127" y="112" textLength="146" lengthAdjust="spacingAndGlyphs">неизбежный крах</text>
-            </g>
-            <g class="scan">
-              <path stroke="#64edff" stroke-width="8" opacity=".15" d="M28 52H284"/>
-              <path stroke="#8efaff" stroke-width="1.5" d="M28 52H284"/>
-            </g>
-            <g class="arrive" style="--at:1.2s" fill="#68eaff">
-              <text x="26" y="26">Размытый источник</text>
-              <path stroke="#5bddef" fill="none" d="M26 34H108Q116 34 116 42V61"/>
-              <circle cx="116" cy="61" r="3"/>
-            </g>
-            <g class="arrive" style="--at:2.4s" fill="#ffc47d">
-              <path stroke="#ffba72" fill="none" d="M177 119V138Q177 146 185 146H268"/>
-              <circle cx="177" cy="119" r="3"/>
-              <text x="167" y="166">Запугивание</text>
+            <g class="pipe-finding">
+              <circle cx="47" cy="151" r="4" fill="#ff6069"/>
+              <text class="pipe-caption" x="164" y="157">Признак запугивания</text>
             </g>
           </svg>
+          <div class="pipe-beam" aria-hidden="true"></div>
         </div>
         <div class="pipe-num">/02</div>
         <button class="pipe-more" data-pipeline-id="1" type="button">Подробнее</button>
@@ -1473,39 +1479,24 @@
       <article class="pipeline-card" data-step="2">
         <div class="pipe-step">шаг 03</div>
         <div class="pipe-title">Рейтинг и архив</div>
-        <div class="pipe-film">
-          <svg viewBox="0 0 312 180" role="img" aria-label="Пример за 24 часа. Из десяти публикаций три содержат признаки. Рейтинг издания составляет 30 процентов. Публикации можно открыть в архиве.">
-            <g class="arrive">
-              <g transform="translate(78 84) rotate(-90)" fill="none" stroke-width="9">
-                <circle r="50" stroke="#1b374b"/>
-                <circle class="share" r="50" stroke="#ffd368" stroke-linecap="round" pathLength="100" stroke-dasharray="30 100"/>
-              </g>
-              <g text-anchor="middle">
-                <text class="arrive" style="--at:2.05s" x="78" y="87" font-size="28" font-weight="800" fill="#ffda79">30%</text>
-                <text x="78" y="107" fill="#bbcedf">за 24 ч</text>
+        <div class="pipe-film pipe-rating">
+          <svg viewBox="0 0 312 180" role="img" aria-label="Пример за 24 часа. В трёх из десяти публикаций есть признаки. Рейтинг издания составляет 30 процентов. Публикации доступны в архиве.">
+            <g transform="translate(156 66) scale(1 .8)" fill="none" stroke-width="15">
+              <circle cy="13" r="59" stroke="url(#pipeTrackSide) #0b334c"/>
+              <circle class="pipe-sector" cy="13" r="59" pathLength="100" stroke="#af5a0b" transform="rotate(-90 0 13)"/>
+              <circle r="59" stroke="url(#pipeTrackFace) #1a607c"/>
+              <circle r="66.5" stroke="#76eaff" stroke-opacity=".52" stroke-width="1"/>
+              <circle r="51.5" stroke="#9defed" stroke-opacity=".43" stroke-width="1"/>
+              <g transform="rotate(-90)">
+                <circle class="pipe-sector" r="59" pathLength="100" stroke="url(#pipeGold) #ffcc57"/>
+                <circle class="pipe-sector" r="52" pathLength="100" stroke="#ffe0a2" stroke-width="1"/>
+                <circle class="pipe-sector" r="66" pathLength="100" stroke="#fff4b1" stroke-width="1.5"/>
               </g>
             </g>
-            <g class="arrive" style="--at:.3s">
-              <g class="ink" transform="translate(164 29)">
-                <path d="M0 0h19v5H0zM2 5v11h15V5M7 9h5"/>
-              </g>
-              <text x="192" y="43">Архив</text>
-              <g class="docs">
-                <path class="hit" style="--at:.8s" d="M156 58h12l5 5v17h-17z"/>
-                <path d="M180 58h12l5 5v17h-17z"/>
-                <path class="hit" style="--at:1.15s" d="M204 58h12l5 5v17h-17z"/>
-                <path d="M228 58h12l5 5v17h-17zM252 58h12l5 5v17h-17z"/>
-                <path d="M156 88h12l5 5v17h-17zM180 88h12l5 5v17h-17zM204 88h12l5 5v17h-17z"/>
-                <path class="hit" style="--at:1.5s" d="M228 88h12l5 5v17h-17z"/>
-                <path d="M252 88h12l5 5v17h-17z"/>
-              </g>
-              <path stroke="#071928" stroke-width="2" d="M160 68h9m15 0h9m15 0h9m15 0h9m15 0h9M160 98h9m15 0h9m15 0h9m15 0h9m15 0h9"/>
-            </g>
-            <g class="arrive" style="--at:1.7s" text-anchor="middle">
-              <text x="213" y="134" fill="#ffda79" font-size="17">3 из 10</text>
-              <text x="213" y="153">с признаками</text>
-            </g>
+            <text class="pipe-period" x="156" y="159" opacity="0">За 24 часа</text>
+            <text class="pipe-caption" x="156" y="159">3 из 10 с признаками</text>
           </svg>
+          <div class="pipe-value" aria-hidden="true">%</div>
         </div>
         <div class="pipe-num">/03</div>
         <button class="pipe-more" data-pipeline-id="2" type="button">Подробнее</button>
@@ -1804,7 +1795,7 @@
     pipeTimer = setTimeout(function () {
       pipeNext = sequence ? index + 1 : pipeCards.length;
       syncPipeline();
-    }, 3600);
+    }, 4500);
   }
 
   function syncPipeline() {

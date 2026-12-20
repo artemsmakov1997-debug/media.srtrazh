@@ -122,6 +122,14 @@ def public_ui(browser, base, site):
         cards = page.locator("#pipelineGrid .pipeline-card")
         scenes = cards.locator(".pipe-film > svg")
         assert cards.locator(".pipe-film:visible").count() == 3
+        # Keep the original three in-card viewports, including their aspect ratio.
+        frames = scenes.evaluate_all("els => els.map(el => el.getBoundingClientRect())")
+        assert len(frames) == 3 and all(
+            abs(frame["y"] - frames[0]["y"]) < 2 and
+            abs(frame["height"] - frame["width"] * 180 / 312) < 1
+            for frame in frames), frames
+        assert (site / "method-globe.svg").is_file()
+        assert scenes.nth(1).locator(".pipe-selection text").text_content() == "неизбежный крах"
         for i in range(3):
             cards.nth(i).locator(".pipe-film.playing").wait_for(timeout=6000)
             assert page.locator(".pipe-film.playing").count() == 1
@@ -140,8 +148,24 @@ def public_ui(browser, base, site):
             assert scene.get_attribute("aria-label") == scenes.nth(i).get_attribute("aria-label")
             assert page.locator(".pipe-film.playing").count() == 1
             assert scene.evaluate("el => el.getBoundingClientRect().right <= innerWidth")
+            # The mobile copy must not duplicate SVG gradient IDs from the hidden cards.
+            assert page.locator("linearGradient[id]").evaluate_all(
+                "els => new Set(els.map(el => el.id)).size === els.length")
+            film = dialog.locator(".pipe-film")
+            film.evaluate("el => el.getAnimations({subtree:true}).forEach(a => a.finish())")
+            film.locator("button").click()
+            assert film.evaluate("""el => el.getAnimations({subtree:true})
+                .some(a => a.playState === 'running')""")
             page.keyboard.press("Escape")
             assert dialog.locator(".pipe-film").count() == 0
+        page.emulate_media(reduced_motion="reduce")
+        cards.last.locator(".pipe-more").click()
+        assert dialog.locator(".pipe-rating").is_visible()
+        assert dialog.locator(".pipe-rating button").is_hidden()
+        assert dialog.locator(".pipe-rating").evaluate(
+            "el => el.getAnimations({subtree:true}).length === 0")
+        page.keyboard.press("Escape")
+        page.emulate_media(reduced_motion="no-preference")
         page.set_viewport_size({"width": 1280, "height": 900})
 
         page.goto(base+"/index.html")
